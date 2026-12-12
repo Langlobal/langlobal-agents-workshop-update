@@ -416,13 +416,31 @@ def update(root, release=None, *, check=False):
                 archive = scratch / f"{part}.zip"
                 download_asset(origin, name, receipts[part], archive)
                 stage_archive(archive, stage, permitted[part], seen)
+            removed_skills = []
             if "skills" in changed:
-                for name, before in receipts["skills"]["previous"].items():
+                skill_receipt = receipts["skills"]
+                alternate_baselines = skill_receipt.get("compatible_previous", {})
+                for name, before in skill_receipt["previous"].items():
                     source = safe_target(stage, name)
                     if not source.is_file():
                         raise ValueError(f"The release is missing {name}.")
-                    if file_hash(safe_target(root, name)) not in {before, file_hash(source)}:
+                    installed = safe_target(root, name)
+                    allowed_hashes = {before, file_hash(source), *alternate_baselines.get(name, ())}
+                    if ((installed.exists() and not installed.is_file())
+                            or file_hash(installed) not in allowed_hashes):
                         raise ValueError(f"Local changes in {name}; update stopped before writing.")
+                for name, before in skill_receipt.get("removed", {}).items():
+                    if not is_skill_file(name, target) or name.casefold() in seen:
+                        raise ValueError(f"Unexpected retired skill file {name!r}.")
+                    seen.add(name.casefold())
+                    installed = safe_target(root, name)
+                    if installed.is_file() and file_hash(installed) == before:
+                        removed_skills.append(name)
+                    if target.startswith("darwin-"):
+                        # The Mac launcher copies the bundled skills into Hermes's active profile.
+                        active = safe_target(root, f"data/{name}")
+                        if active.is_file() and file_hash(active) == before:
+                            removed_skills.append(f"data/{name}")
             required = {"launcher": LAUNCH_FILES[target], "webapp": (f"{WEBAPP}index.html",)}
             if any(not ((stage if part in changed else root) / path).is_file()
                    for part, paths in required.items() for path in paths):
@@ -432,11 +450,13 @@ def update(root, release=None, *, check=False):
             for name, content in replacements.items():
                 (stage / name).write_bytes(content)
             next_state = {"release": tag, "target": key, "assets": digests}
-            revision = manifest.get("model_revision") or previous.get("model_revision")
+            revision = manifest.get("model_revision_by_target", {}).get(
+                key, manifest.get("model_revision") or previous.get("model_revision"),
+            )
             if revision:
                 next_state["model_revision"] = revision
             (stage / STATE).write_text(json.dumps(next_state, indent=2) + "\n", encoding="utf-8")
-            replace_files(root, stage, scratch / "backup")
+            replace_files(root, stage, scratch / "backup", remove=removed_skills)
         if USAGE_GUIDE in replacements:
             print("Usage guide updated.")
         status = "Update ready for" if runtime_pending else "Updated"
