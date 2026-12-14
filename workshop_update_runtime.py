@@ -195,6 +195,8 @@ def file_hash(path):
 
 def is_skill_file(path, target):
     prefix = "data/skills/" if target == "win32-x64" else "skills/"
+    if path == prefix + "pm-agent/modules/lqa-table-validator/assets/check-av.mp4":
+        return True
     return path.startswith(prefix) and Path(path).suffix.lower() in {".py", ".md", ".txt", ".yaml", ".yml", ".json", ".ps1", ".sh"}
 
 
@@ -313,6 +315,15 @@ def validate_runtime_delta(root, stage, new_commit):
     return removed
 
 
+def runtime_route(transition, commit):
+    """Choose the delta for the installed baseline, including single-source releases."""
+    if not transition:
+        return None
+    if commit == transition["from"]:
+        return transition
+    return transition.get("alternates", {}).get(commit)
+
+
 def finish_runtime_upgrade(root):
     """Complete a runtime update after the old Agent has reported the launcher update."""
     updater = safe_target(root, UPDATER_SCRIPT)
@@ -322,7 +333,8 @@ def finish_runtime_upgrade(root):
         return
     pending = json.loads(b64decode(encoded, validate=True))
     with update_lock(root):
-        if read_json(safe_target(root, SOURCE_RECEIPT)).get("commit") != pending["from"]:
+        commit = read_json(safe_target(root, SOURCE_RECEIPT)).get("commit")
+        if commit != pending["from"] and commit not in pending.get("alternates", []):
             return
         state = read_json(safe_target(root, STATE))
         if state.get("release") != pending["release"]:
@@ -331,7 +343,9 @@ def finish_runtime_upgrade(root):
         key = f"{installed_agent(root, target)}/{target}"
         manifest, origin = release_manifest(pending["release"])
         transition = manifest["runtime_upgrade"]
-        if state.get("target") != key or transition["from"] != pending["from"] or key not in manifest["targets"]:
+        route = runtime_route(transition, commit)
+        if (not route or state.get("target") != key or transition["from"] != pending["from"]
+                or key not in manifest["targets"]):
             raise ValueError("Runtime upgrade does not match this installation.")
 
         print(f"Completing the Workshop runtime upgrade for {key}...", flush=True)
@@ -340,7 +354,7 @@ def finish_runtime_upgrade(root):
             stage = scratch / "payload"
             stage.mkdir()
             seen = set()
-            runtime = transition["payloads"][target]
+            runtime = route["payloads"][target]
             archive = scratch / "runtime.zip"
             download_asset(origin, runtime, manifest["assets"][runtime], archive)
             stage_archive(archive, stage, lambda name: name == RUNTIME_PLAN or is_runtime_file(name), seen)
@@ -376,7 +390,10 @@ def update(root, release=None, *, check=False):
         if installed.get("commit") not in manifest["compatible_hermes_commits"]:
             raise ValueError(f"Installed Hermes {installed.get('version', 'unknown')} needs a compatible runtime package.")
         transition = manifest.get("runtime_upgrade")
-        runtime_pending = bool(transition and installed.get("commit") == transition["from"])
+        route = runtime_route(transition, installed["commit"])
+        runtime_pending = bool(route)
+        if route and route is not transition:
+            assets = {**assets, "webapp": route["bridge_webapp"]}
         if transition and installed.get("commit") == transition["to"]:
             assets = {**assets, "webapp": transition["webapp"]}
         previous = read_json(safe_target(root, STATE))
@@ -396,7 +413,7 @@ def update(root, release=None, *, check=False):
         total = sum(receipts[part]["size"] for part in changed)
         if runtime_pending:
             total += sum(manifest["assets"][name]["size"]
-                         for name in (transition["payloads"][target], transition["webapp"]))
+                         for name in (route["payloads"][target], transition["webapp"]))
         print(f"Update available: {key} -> {tag} ({total:,} bytes).", flush=True)
         if check:
             return
