@@ -33,16 +33,22 @@ SKIP_DATA = {
 }
 
 
-def load_updater(directory):
+def load_updater(directory, release=None):
+    # Use the matching release on networks where raw.githubusercontent.com fails.
+    # Older releases predate the standalone runtime asset.
+    if release is not None and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.-]{0,79}", release):
+        raise ValueError("Invalid GitHub release tag.")
+    route = f"download/{release}" if release else "latest/download"
+    published = f"https://github.com/{REPOSITORY}/releases/{route}/workshop_update_runtime.py"
     module_path = directory / "workshop_update.py"
-    request = Request(UPDATER_URL, headers={"User-Agent": "Langlobal-Workshop-Upgrader"})
-    for attempt in range(3):
+    for attempt, url in enumerate((published, UPDATER_URL, published, UPDATER_URL)):
+        request = Request(url, headers={"User-Agent": "Langlobal-Workshop-Upgrader"})
         try:
             with urlopen(request, timeout=60) as response:
                 module_path.write_bytes(response.read(256 * 1024))
             break
         except (URLError, TimeoutError, HTTPException):
-            if attempt == 2:
+            if attempt == 3:
                 raise
             time.sleep(attempt + 1)
     spec = spec_from_file_location("workshop_update", module_path)
@@ -324,7 +330,7 @@ def main():
     args = parser.parse_args()
     try:
         with tempfile.TemporaryDirectory(prefix="workshop-upgrade-") as directory:
-            upgrade(load_updater(Path(directory)), args.root.resolve(strict=True),
+            upgrade(load_updater(Path(directory), args.release), args.root.resolve(strict=True),
                     agent=args.agent, release=args.release, check=args.check, launch=args.open)
     except (OSError, HTTPException, ValueError, KeyError, BadZipFile, sqlite3.Error, subprocess.SubprocessError) as exc:
         parser.exit(1, f"Workshop upgrade failed: {exc}\n")
