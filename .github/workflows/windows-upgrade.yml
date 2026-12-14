@@ -1,0 +1,95 @@
+name: Verify Windows PM upgrade
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Published Workshop release tag
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - name: Upgrade the public PM installer and check the bundled runtime
+        shell: python {0}
+        env:
+          TAG: ${{ inputs.release }}
+          PYTHONUTF8: "1"
+        run: |
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          import re
+          import shutil
+          import subprocess
+          from urllib.request import urlopen
+
+          tag = os.environ["TAG"]
+          if not re.fullmatch(r"workshop-[0-9]+(?:\.[0-9]+)+", tag):
+              raise ValueError("Expected a published Workshop tag")
+          origin = "https://github.com/freanocank/langlobal-agents-workshop-update/releases/download"
+          base = "workshop-2026.11.30.1"
+          folder = Path(os.environ["RUNNER_TEMP"]) / "pm-test"
+          folder.mkdir()
+          os.chdir(folder)
+
+          def fetch(release, name, digest=None):
+              with urlopen(f"{origin}/{release}/{name}", timeout=90) as src, open(name, "wb") as out:
+                  shutil.copyfileobj(src, out)
+              if digest:
+                  with open(name, "rb") as stream:
+                      assert hashlib.file_digest(stream, "sha256").hexdigest() == digest, name
+
+          fetch(base, "workshop-pm-win32-x64-full.zip",
+                "d8e9b2e621b4d054e3e072aadd58b3155ebc8958d1a4cea888742303004e53b4")
+          subprocess.run(["tar", "-xf", "workshop-pm-win32-x64-full.zip"], check=True)
+          fetch(tag, "SHA256SUMS")
+          checks = {name: sha for sha, name in (line.split() for line in Path("SHA256SUMS").read_text().splitlines())}
+          for name in ("workshop_update.py", "workshop-update.json"):
+              fetch(tag, name, checks[name])
+          manifest = json.loads(Path("workshop-update.json").read_text(encoding="utf-8"))
+          root = folder / "pm"
+          data = root / "data"
+          os.environ.update(HERMES_PORTABLE_ROOT=str(root), HERMES_HOME=str(data),
+                            PYTHONNOUSERSITE="1", HERMES_DISABLE_LAZY_INSTALLS="1")
+          config = {"model": {"provider": "custom:langlobal-api", "default": "deepseek-flash", "streaming": False},
+                    "providers": {"langlobal-api": {"api": "https://api.deepseek.com/v1",
+                                  "key_env": "DEEPSEEK_API_KEY", "default_model": "deepseek-flash",
+                                  "transport": "openai_chat"}}, "display": {"language": "en"}}
+          fixtures = {".env": b"DEEPSEEK_API_KEY=synthetic-test-only\n",
+                      "user_secrets.bat": b'@set "DEEPSEEK_API_KEY=synthetic-test-only"\r\n',
+                      "sessions/smoke.jsonl": b'{"role":"user","content":"test"}\n',
+                      "skills/local-test/SKILL.md": b"local test\n"}
+          for name, content in fixtures.items():
+              (data / name).parent.mkdir(parents=True, exist_ok=True)
+              (data / name).write_bytes(content)
+          (data / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
+
+          def run(*args):
+              subprocess.run(args, cwd=root, check=True, stdin=subprocess.DEVNULL, timeout=540)
+
+          py = root / "python/python.exe"
+          command = [py, "-B", folder / "workshop_update.py", "--root", root, "--release", tag]
+          run(*command, "--check")
+          run(*command)
+          run(py, "setup_config.py", "--ensure", "--data-dir", data)
+          identity = json.loads((root / "hermes-runtime/source/.workshop-source.json").read_text())
+          assert identity["commit"] == manifest["runtime_upgrade"]["to"]
+          state = json.loads((root / ".workshop-release.json").read_text())
+          assert state["release"] == tag and state["target"] == "pm/win32-x64"
+          for name, content in fixtures.items():
+              assert (data / name).read_bytes() == content, name
+          run(py, "-c", "import yaml; c=yaml.safe_load(open('data/config.yaml',encoding='utf-8')); assert c['model']['default']=='deepseek-flash' and not c['model']['streaming'] and c['display']['language']=='en'")
+          module = data / "skills/pm-agent/modules/lqa-table-validator"
+          clip = module / "assets/check-av.mp4"
+          assert hashlib.sha256(clip.read_bytes()).hexdigest() == json.loads(clip.with_suffix(".json").read_text())["sha256"]
+          run(py, module / "scripts/media_evidence.py", "--help")
+          run(root / "hermes-runtime/python/python.exe", "-c",
+              "import winpty, aiohttp, defusedxml, qrcode; from gateway.webapp_listener import webapp_settings; print(winpty.__file__)")
+          run("cmd.exe", "/d", "/c", "start_hermes.bat", "--check")
+          run(*command, "--check")
