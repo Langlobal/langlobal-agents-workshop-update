@@ -27,6 +27,7 @@ jobs:
           import re
           import shutil
           import subprocess
+          import zipfile
           from urllib.request import urlopen
 
           tag = os.environ["TAG"]
@@ -47,7 +48,8 @@ jobs:
 
           fetch(base, "workshop-pm-win32-x64-full.zip",
                 "d8e9b2e621b4d054e3e072aadd58b3155ebc8958d1a4cea888742303004e53b4")
-          subprocess.run(["tar", "-xf", "workshop-pm-win32-x64-full.zip"], check=True)
+          with zipfile.ZipFile("workshop-pm-win32-x64-full.zip") as package:
+              package.extractall(folder)
           fetch(tag, "SHA256SUMS")
           checks = {name: sha for sha, name in (line.split() for line in Path("SHA256SUMS").read_text().splitlines())}
           for name in ("workshop_update.py", "workshop-update.json"):
