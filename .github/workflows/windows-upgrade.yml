@@ -109,6 +109,12 @@ jobs:
                   assert "欢迎使用 Hermes Agent".encode() not in js
                   assert any(b"langlobal-emblem" in p.read_bytes() for p in (web / "assets").glob("*.css"))
                   run(py, "-c", "import yaml; assert yaml.safe_load(open('data/config.yaml', encoding='utf-8'))['agent']['reasoning_effort'] == 'max'")
+              if tuple(map(int, identity["version"].split("."))) >= (1, 0, 7):
+                  guide = (root / "使用说明.html").read_text(encoding="utf-8")
+                  for marker in ("填入完整提示词", "推理强度", "新建对话", "Hermes 框架", "重开启动器"):
+                      assert marker in guide, marker
+                  run(root / "hermes-runtime/python/python.exe", "-c",
+                      "import filelock; assert tuple(map(int,filelock.__version__.split('.')[:3])) >= (4,3,2), filelock.__file__")
               full = "workshop-pm-win32-x64-full.zip"
               if full in checks:
                   fetch(tag, full, checks[full])
