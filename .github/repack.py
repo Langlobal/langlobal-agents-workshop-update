@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import json
+import os
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -61,8 +62,12 @@ if __name__ == "__main__":
     for name, receipt in manifest["assets"].items():
         assert name in allowed or old["assets"][name] == receipt
         assert digest(output / name) == receipt["sha256"] and (output / name).stat().st_size == receipt["size"]
-    for platform in ("darwin-arm64", "win32-x64"):
-        repack(base, output, platform, manifest)
+    if os.getenv("FULL", "true") == "true":
+        for platform in ("darwin-arm64", "win32-x64"):
+            repack(base, output, platform, manifest)
+    else:
+        assert old.get("full_base_releases") == manifest.get("full_base_releases")
+        assert set(old["assets"]) == set(manifest["assets"])
     (output / "SHA256SUMS").write_text("".join(
         f"{digest(path)}  {path.name}\n" for path in sorted(output.iterdir()) if path.name != "SHA256SUMS"
     ))

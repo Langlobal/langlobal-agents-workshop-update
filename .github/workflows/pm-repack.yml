@@ -1,7 +1,11 @@
-name: Assemble a PM frontend patch in a draft
+name: Assemble a frontend or guide patch in a draft
 on:
   workflow_dispatch:
     inputs:
+      full:
+        description: Rebuild PM full installers when the base contains both full packages
+        type: boolean
+        default: false
       draft:
         description: Numeric release ID of a pre-populated draft
         required: true
@@ -37,7 +41,7 @@ jobs:
           gh release download --pattern '*' -D base
           (cd base && sha256sum --check SHA256SUMS)
           cp base/* assets/
-          rm assets/*-full.zip assets/SHA256SUMS
+          rm -f assets/*-full.zip assets/SHA256SUMS
           while read -r name id; do
             [[ "$name" =~ ^(workshop-update\.json|hermes-webapp-[0-9]+\.zip|workshop-(pm|sales|resource|art)-(win32-x64|darwin-arm64)\.zip)$ ]]
             gh api "repos/$GH_REPO/releases/assets/$id" -H 'Accept: application/octet-stream' > "assets/$name"
@@ -45,6 +49,8 @@ jobs:
           echo "$MANIFEST  assets/workshop-update.json" | sha256sum --check
           test "$(jq -r .tag_name draft.json)" = "$(jq -r .release assets/workshop-update.json)"
       - name: Assemble packages without executing any downloaded package
+        env:
+          FULL: ${{ inputs.full }}
         run: python3 repack.py
       - name: Append missing files to the draft only
         shell: bash
