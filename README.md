@@ -6,10 +6,12 @@
 
 | 部门 | 完整安装包 | 文件名前缀 |
 | --- | --- | --- |
-| 项目管理 | [PM 下载页](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.18) | `workshop-pm-` |
+| 项目管理 | [PM 下载页](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.18.1) | `workshop-pm-` |
 | 美术、资源、销售 | [美术、资源、销售下载页](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.11.27.1) | `workshop-art-`、`workshop-resource-`、`workshop-sales-` |
 
 解压到独立目录。Windows 建议用文件资源管理器的「全部解压」，再双击带 Langlobal 标志的 **Start Agent**，Mac 双击 **setup.command**。在浏览器里确认对话模型，默认是 DeepSeek Flash。PM 完整包已包含 Hermes 1.0.6。美术、资源、销售版首次启动后，请按下一节更新。项目配置、知识库和工作资料由获授权的同事在本机提供。
+
+打开新会话后，左上角和欢迎区会显示 Langlobal 猫咪地球标志。新版和经典界面默认使用绿色主题。推理强度默认选「最高」（max），实际档位取决于模型。升级会保留你手动选择的推理强度。
 
 ## 已经能打开 Agent，想升级
 
