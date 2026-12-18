@@ -34,7 +34,7 @@ jobs:
           jq -e '.draft and (.tag_name | test("^workshop-[0-9.]+$"))' draft.json
           gh api "repos/$GH_REPO/contents/.github/repack.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > repack.py
           mkdir base assets
-          gh release download -D base
+          gh release download --pattern '*' -D base
           (cd base && sha256sum --check SHA256SUMS)
           cp base/* assets/
           rm assets/*-full.zip assets/SHA256SUMS
