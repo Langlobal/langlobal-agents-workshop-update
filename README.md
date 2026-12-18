@@ -6,14 +6,16 @@
 
 | 部门 | 完整安装包 | 文件名前缀 |
 | --- | --- | --- |
-| 项目管理 | [PM 下载页](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.11.30.1) | `workshop-pm-` |
+| 项目管理 | [PM 下载页](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.18) | `workshop-pm-` |
 | 美术、资源、销售 | [美术、资源、销售下载页](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.11.27.1) | `workshop-art-`、`workshop-resource-`、`workshop-sales-` |
 
-解压到独立目录。Windows 建议用文件资源管理器的「全部解压」，再双击带 Langlobal 标志的 **Start Agent**，Mac 双击 **setup.command**。在浏览器里确认对话模型，默认是 DeepSeek Flash。上表提供的是基础包。首次启动后，把下一节的更新提示词发给 Agent，按提示重开启动器，即可升级到最新发布版。项目配置、知识库和工作资料由获授权的同事在本机提供。
+解压到独立目录。Windows 建议用文件资源管理器的「全部解压」，再双击带 Langlobal 标志的 **Start Agent**，Mac 双击 **setup.command**。在浏览器里确认对话模型，默认是 DeepSeek Flash。PM 完整包已包含 Hermes 1.0.6。美术、资源、销售版首次启动后，请按下一节更新。项目配置、知识库和工作资料由获授权的同事在本机提供。
 
 ## 已经能打开 Agent，想升级
 
-把下面整段话发给平时使用的 Agent。它会从[最新发布页](https://github.com/freanocank/langlobal-agents-workshop-update/releases/latest)选择与你的部门和系统匹配的更新文件，核对 SHA-256 后再处理。
+**新版可以直接在聊天页升级。** 在新会话首页点「填入完整提示词」，或在侧栏点「升级提示词」查看全文。等手头任务结束，核对提示词后发送。输入框已有草稿时，先另开会话。
+
+**旧版看不到入口时**，把下面整段话发给平时使用的 Agent。它会从[最新发布页](https://github.com/freanocank/langlobal-agents-workshop-update/releases/latest)选择与你的部门和系统匹配的更新文件，核对 SHA-256 后再处理。
 
 ```text
 请把当前的 Langlobal Agent 更新到公开更新仓的 Latest（最新发布版）。
@@ -25,10 +27,12 @@
 
 ## 更新完成后打开哪个目录
 
-- **0.23.4、0.23.5 和 1.0.4 便携版**通常在原目录更新。等任务结束后关闭聊天页，再打开原启动器。会话、模型配置和工作资料在 `data/`。从 0.23.4 或 0.23.5 升级到 Hermes 1.0.4 时，重开启动器后还要联网下载运行时和网页端。建议预留至少 1 GB 可用空间，等更新完成再使用。Windows 上如果只有旧启动器，先打开一次，再找 **Start Agent**。
+- **0.23.4、0.23.5、1.0.4 和 1.0.6 便携版**通常在原目录更新。等任务结束后关闭聊天页，再打开原启动器。会话、模型配置和工作资料在 `data/`。从 0.23.4、0.23.5 或 1.0.4 升级到 Hermes 1.0.6 时，重开启动器后还要联网下载运行时和网页端。建议预留至少 2 GB 可用空间，等更新完成再使用。Windows 上如果只有旧启动器，先打开一次，再找 **Start Agent**。
 - **0.14.0、0.18.2 等早期版本**会在旧目录旁解压完整包，初次迁移约需下载 550 MB。用更新器返回的新目录启动。旧安装保留，兼容的会话、知识库和自定义技能会复制到新目录。
 
 启动后核对部门、版本和原有会话。安装目录内的 `使用说明.html` 会随版本更新。启动页和聊天页默认使用简体中文，可以切换英文。美术和销售版可在「设置 → 工具与密钥 → Embedding」修改知识库服务地址和密钥。PM 版内置 LQA 表格校验和日报同步。校验 Buglist 时，Agent 会根据当前环境分别验证能否读图、看视频、听音和核对声画。无法核实的附件会标为待核。
+
+本次更新同步了 [微信数据导出](https://github.com/freanocank/wechat-data-export) 和 [企微助手](https://github.com/freanocank/wecom-agent) 的共享功能。感谢 [@thomascatlee](https://github.com/freanocank/wechat-data-export/pull/22) 对 Windows 微信大库读取的修复，以及 [@wdfk-prog](https://github.com/freanocank/wecom-agent/pull/4) 对企微合并转发图片导出的贡献。
 
 ## 维护与验收
 
