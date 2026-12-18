@@ -93,5 +93,22 @@ jobs:
           run(py, module / "scripts/media_evidence.py", "--help")
           run(root / "hermes-runtime/python/python.exe", "-c",
               "import winpty, aiohttp, defusedxml, qrcode; from gateway.webapp_listener import webapp_settings; print(winpty.__file__)")
+          if tuple(map(int, identity["version"].split("."))) >= (1, 0, 6):
+              assert (data / "skills/wecom-agent/decrypt/windows_forwards.py").is_file()
+              assert (data / "skills/wechat-decrypt/scripts/common/wal_snapshot.py").is_file()
+              web = root / "hermes-runtime/source/apps/desktop/dist-webapp"
+              main = next(path for path in (web / "assets").glob("*.js")
+                          if b"releases/latest/download/workshop_update.py" in path.read_bytes())
+              assert "升级提示词" in main.read_text(encoding="utf-8")
+              assert "升级提示词" in (root / "使用说明.html").read_text(encoding="utf-8")
+              full = "workshop-pm-win32-x64-full.zip"
+              if full in checks:
+                  fetch(tag, full, checks[full])
+                  with zipfile.ZipFile(full) as package:
+                      assert package.testzip() is None
+                      for path in (main, root / "使用说明.html", root / "hermes-runtime/source/.workshop-source.json"):
+                          assert package.read("pm/" + path.relative_to(root).as_posix()) == path.read_bytes()
+                      for name in fixtures:
+                          assert "pm/data/" + name not in package.namelist()
           run("cmd.exe", "/d", "/c", "start_hermes.bat", "--check")
           run(*command, "--check")
