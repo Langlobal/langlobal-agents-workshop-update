@@ -101,12 +101,20 @@ jobs:
                           if b"releases/latest/download/workshop_update.py" in path.read_bytes())
               assert "升级提示词" in main.read_text(encoding="utf-8")
               assert "升级提示词" in (root / "使用说明.html").read_text(encoding="utf-8")
+              logo = web / "langlobal-logo.jpeg"
+              if tuple(map(int, tag.removeprefix("workshop-").split("."))) >= (2026, 12, 18, 1):
+                  assert hashlib.sha256(logo.read_bytes()).hexdigest() == "c1cbdc86178694af54928a922f877e6ac6b8fc584af7af958ed145cf8f5b772c"
+                  js = b"".join(p.read_bytes() for p in (web / "assets").glob("*.js"))
+                  assert "欢迎使用 Langlobal Agent".encode() in js and b"langlobal-emblem" in js
+                  assert "欢迎使用 Hermes Agent".encode() not in js
+                  assert any(b"langlobal-emblem" in p.read_bytes() for p in (web / "assets").glob("*.css"))
+                  run(py, "-c", "import yaml; assert yaml.safe_load(open('data/config.yaml', encoding='utf-8'))['agent']['reasoning_effort'] == 'max'")
               full = "workshop-pm-win32-x64-full.zip"
               if full in checks:
                   fetch(tag, full, checks[full])
                   with zipfile.ZipFile(full) as package:
                       assert package.testzip() is None
-                      for path in (main, root / "使用说明.html", root / "hermes-runtime/source/.workshop-source.json"):
+                      for path in (main, logo, root / "setup_config.py", root / "使用说明.html", root / "hermes-runtime/source/.workshop-source.json"):
                           assert package.read("pm/" + path.relative_to(root).as_posix()) == path.read_bytes()
                       for name in fixtures:
                           assert "pm/data/" + name not in package.namelist()

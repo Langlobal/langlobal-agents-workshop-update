@@ -1,0 +1,61 @@
+name: Assemble a PM frontend patch in a draft
+on:
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: Numeric release ID of a pre-populated draft
+        required: true
+        type: string
+      manifest:
+        description: SHA-256 of the new workshop-update.json
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  repack:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DRAFT: ${{ inputs.draft }}
+      MANIFEST: ${{ inputs.manifest }}
+    steps:
+      - name: Verify release inputs and stage previous artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DRAFT" =~ ^[0-9]+$ && "$MANIFEST" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$GH_REPO/releases/$DRAFT" > draft.json
+          jq -e '.draft and (.tag_name | test("^workshop-[0-9.]+$"))' draft.json
+          gh api "repos/$GH_REPO/contents/.github/repack.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > repack.py
+          mkdir base assets
+          gh release download -D base
+          (cd base && sha256sum --check SHA256SUMS)
+          cp base/* assets/
+          rm assets/*-full.zip assets/SHA256SUMS
+          while read -r name id; do
+            [[ "$name" =~ ^(workshop-update\.json|hermes-webapp-[0-9]+\.zip|workshop-(pm|sales|resource|art)-(win32-x64|darwin-arm64)\.zip)$ ]]
+            gh api "repos/$GH_REPO/releases/assets/$id" -H 'Accept: application/octet-stream' > "assets/$name"
+          done < <(jq -r '.assets[] | [.name, .id] | @tsv' draft.json)
+          echo "$MANIFEST  assets/workshop-update.json" | sha256sum --check
+          test "$(jq -r .tag_name draft.json)" = "$(jq -r .release assets/workshop-update.json)"
+      - name: Assemble packages without executing any downloaded package
+        run: python3 repack.py
+      - name: Append missing files to the draft only
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=$(jq -r .tag_name draft.json)
+          gh api "repos/$GH_REPO/releases/$DRAFT" | jq -e --arg tag "$tag" '.draft and .tag_name == $tag'
+          files=()
+          for f in assets/*; do
+            if ! jq -e --arg name "${f##*/}" '.assets[] | select(.name == $name)' draft.json >/dev/null; then
+              files+=("$f")
+            fi
+          done
+          gh release upload "$tag" "${files[@]}"
