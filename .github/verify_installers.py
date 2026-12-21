@@ -1,0 +1,119 @@
+"""Test published department packages with synthetic profiles on native runners."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import tempfile
+import zipfile
+
+tag, role = os.environ["TAG"], os.environ["ROLE"]
+assert re.fullmatch(r"workshop-[0-9]+(?:\.[0-9]+)+", tag)
+assert role in {"pm", "art", "resource", "sales"}
+windows = os.name == "nt"
+assert windows or platform.machine() == "arm64"
+target = "win32-x64" if windows else "darwin-arm64"
+key = role + "/" + target
+package = f"workshop-{role}-{target}-full.zip"
+old_tag = "workshop-2026.12.21.1" if role == "pm" else "workshop-2026.11.27.1"
+origin = "https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/"
+
+
+def fetch(version, name, checks=None):
+    path = Path.cwd() / (version + "-" + name)
+    subprocess.run(["curl", "-fsSL", "--retry", "4", "--max-time", "300", "-o", path,
+                    origin + version + "/" + name], check=True)
+    if checks:
+        with path.open("rb") as stream:
+            assert hashlib.file_digest(stream, "sha256").hexdigest() == checks[name]
+    return path
+
+
+def sums(version):
+    return {n: h for h, n in (line.split() for line in fetch(version, "SHA256SUMS").read_text().splitlines())}
+
+
+def unpack(version, path, checks):
+    archive = fetch(version, package, checks)
+    if windows:
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(path)
+    else:
+        subprocess.run(["ditto", "-x", "-k", archive, path], check=True)
+    return path / (role if windows else role + "-mac")
+
+
+def test(root, bootstrap, manifest, upgrade):
+    data = root / "data"
+    runtime = root / "hermes-runtime"
+    python = root / "python/python.exe" if windows else runtime / "python/bin/python3.14"
+    env = dict(os.environ, HERMES_PORTABLE_ROOT=str(root), HERMES_HOME=str(data),
+               HERMES_PROFILE=role+"-agent", PYTHONNOUSERSITE="1", HERMES_DISABLE_LAZY_INSTALLS="1")
+    for name in ("PYTHONPATH", "PYTHONHOME", "GITHUB_TOKEN", "GH_TOKEN"):
+        env.pop(name, None)
+
+    def run(*args):
+        subprocess.run(args, cwd=root, env=env, check=True, input=b"\n"*6, timeout=540)
+
+    config = {"model": {"provider": "custom:langlobal-api", "default": "deepseek-flash", "streaming": False},
+              "providers": {"langlobal-api": {"api": "https://api.deepseek.com/v1",
+                            "key_env": "DEEPSEEK_API_KEY", "default_model": "deepseek-flash",
+                            "transport": "openai_chat"}}, "display": {"language": "en"},
+              "_langlobal": {"model_revision": manifest["model_revision"]}}
+    if upgrade:
+        config["agent"] = {"reasoning_effort": "max"}
+    fixtures = {".env": b"DEEPSEEK_API_KEY=fixture-only\n",
+                "sessions/example.jsonl": b'{"role":"user","content":"test"}\n',
+                "skills/local-test/SKILL.md": b"local test\n", "knowledge-test.txt": b"keep"}
+    for name, content in fixtures.items():
+        (data / name).parent.mkdir(exist_ok=True, parents=True)
+        (data / name).write_bytes(content)
+    (data / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
+    command = [python, "-B", bootstrap, "--root", root, "--release", tag]
+    if upgrade:
+        run(*command, "--check")
+        run(*command)
+    run(python, "setup_config.py", "--ensure", "--data-dir", data)
+    state = json.loads((root / ".workshop-release.json").read_text())
+    assert state["target"] == key and state["release"] == tag
+    identity = json.loads((runtime / "source/.workshop-source.json").read_text())
+    assert identity["commit"] == manifest["runtime_upgrade"]["to"]
+    assert (root / "使用说明.html").is_file()
+    assert (runtime / "source/apps/desktop/dist-webapp/index.html").is_file()
+    if windows:
+        assert (root / "Start Agent.exe").is_file()
+        run("cmd.exe", "/d", "/c", "start_hermes.bat", "--check")
+    else:
+        run(root / "setup.command", "--version")
+    assert (data / "skills" / (role+"-agent") / "SKILL.md").is_file()
+    assert not (data / "skills/pm-agent/modules/game-media-lqa").exists()
+    for name, content in fixtures.items():
+        assert (data / name).read_bytes() == content, name
+    expected = "max" if upgrade else "high"
+    run(python, "-c", "import yaml; c=yaml.safe_load(open('data/config.yaml',encoding='utf-8')); "
+        f"assert c['agent']['reasoning_effort']=={expected!r}; "
+        "assert c['display']['language']=='en' and c['model']['streaming'] is False")
+    run(*command, "--check")
+    print("PASS", key, "upgrade" if upgrade else "full", identity["version"], expected, flush=True)
+
+
+with tempfile.TemporaryDirectory() as scratch:
+    work = Path(scratch)
+    original = Path.cwd()
+    try:
+        os.chdir(work)
+        checks = sums(tag)
+        manifest = json.loads(fetch(tag, "workshop-update.json", checks).read_text())
+        assert manifest["release"] == manifest["full_base_releases"][key] == tag
+        bootstrap = fetch(tag, "workshop_update.py", checks)
+        fresh = unpack(tag, work / "fresh", checks)
+        test(fresh, bootstrap, manifest, False)
+        old = unpack(old_tag, work / "old", sums(old_tag))
+        test(old, bootstrap, manifest, True)
+        for name in ("setup_config.py", "使用说明.html", "scripts/workshop_update.py"):
+            assert (old / name).read_bytes() == (fresh / name).read_bytes()
+    finally:
+        os.chdir(original)
