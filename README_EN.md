@@ -2,11 +2,13 @@
 
 English | [中文](README.md)
 
-[Workshop 2026.12.21.4](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.21.4) · Hermes 1.0.7 · [Installation and upgrade tests](https://github.com/freanocank/langlobal-agents-workshop-update/actions/runs/50763534979)
+[Work edition pilot 2026.12.21.8](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.21.8) · Hermes Agent 1.0.7 · [Four-department build](https://github.com/freanocank/langlobal-agents-workshop-update/actions/runs/50821300206) · [Public stable release .4](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.21.4)
 
-**Already installed?** [Update your existing installation](#update-an-existing-installation) to keep your conversations and work files. For a new installation, choose your department below.
+**Employees in the company pilot** should use the .8 packages below. Check your department and platform first. If you already have an installation, read [update and migration](#update-an-existing-installation) before starting. The .4 public stable instructions are available separately below.
 
-**Optional company workspace.** Use a work-only installation. After updating, quit the Agent completely and relaunch it. On the model setup page, expand “Join company workspace”, enter a single-use code and confirm. The company server receives all new user and assistant message text, including ordinary chat, and usage statistics. Administrators can read this data for 30 days. Importing the past 30 days requires a separate selection. Leave the form blank to keep using the Agent locally. Use “反馈与设置” in the installation folder to pause or leave. Keep passwords and unauthorized material out of chats.
+**First sign-in.** Use a separate folder for work. Enter your work email and select **Open chat**. An administrator verifies your identity, department and device ID. Reopen the same launcher after approval. No enrollment code is needed.
+
+**What syncs.** After approval, this installation automatically syncs the past 30 days of user messages, visible assistant replies and usage statistics to the company server. New messages sync as you work. Authorized administrators can read individual conversations for 30 days. Preferences and work memory sync in encrypted form by employee account and department. Keep passwords, personal information and unauthorized client material out of chat.
 
 Connect to the VPN before downloading or updating. Stay connected until the new chat page opens. The launcher may still need runtime and web files from GitHub after a restart.
 
@@ -14,19 +16,62 @@ Connect to the VPN before downloading or updating. Stay connected until the new 
 
 | Department | Windows x64 | Apple silicon Mac |
 | --- | --- | --- |
-| Project management (PM) | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-pm-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-pm-darwin-arm64-full.zip) |
-| Art | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-art-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-art-darwin-arm64-full.zip) |
-| Resource | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-resource-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-resource-darwin-arm64-full.zip) |
-| Sales | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-sales-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-sales-darwin-arm64-full.zip) |
+| Project Management (PM) | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-pm-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-pm-darwin-arm64-full.zip) |
+| Art | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-art-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-art-darwin-arm64-full.zip) |
+| Resources | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-resource-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-resource-darwin-arm64-full.zip) |
+| Sales | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-sales-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-sales-darwin-arm64-full.zip) |
 
 1. Extract the entire archive into a separate folder. Keep the old folder if you have one. Extracting a new package alone will not migrate existing data.
 2. Open **Start Agent.exe** on Windows or **setup.command** on Mac. If your older Windows package only has **start_hermes.bat**, use that launcher to open the Agent and update it.
 3. The model setup page opens in your browser. The default endpoint is `https://api.deepseek.com` and the default model is DeepSeek Flash (`deepseek-flash`). Enter your API key on first use. On later launches, leave the key field blank to reuse the saved key.
-4. Confirm to open chat. The setup page starts in Simplified Chinese. Switch to English at the top right. Ask an authorized colleague for any project settings, knowledge bases or work files you need locally.
+4. In the work edition, enter your work email and select **Open chat**. After administrator approval, reopen the launcher in the same folder. Share only the details needed for verification, such as your work email and device ID. If the OS blocks the launcher, contact IT and leave system protections in place.
 
 **Reasoning effort defaults to High** (`high`). Updates preserve a saved effort level, disabled thinking and per-model preferences. If you still see Max, select the level next to the model in the composer to change it. Available levels depend on the model.
 
+The guide bundled with .8 still links to older packages. Use the table above or the revised handbook provided by your administrator.
+
 ## Update an existing installation
+
+**Moving to the .8 work edition.** Finish active tasks and back up the entire old folder, including hidden files. Ask your administrator to run the bundled updater in the original installation with `--release workshop-2026.12.21.8`. The default update prompt follows GitHub Latest, which still points to .4 at this release. Extracting a new ZIP alone leaves old conversations and work files in the original folder.
+
+**Skill updates.** All four departments receive signed updates by department, platform and rollout group. Downloads can run in the background. Changes take effect at the next full restart. Application releases handle scripts and dependencies.
+
+<details>
+<summary>Administrator commands to upgrade an existing installation to .8</summary>
+
+For versions that already include the updater. Exit the application, back up the full folder and verify the department and target. Run the pair for your platform from the old installation directory. The first line checks the update and the second applies it.
+
+**Apple silicon Mac**
+
+```bash
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.21.8 --check
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.21.8
+```
+
+**Windows x64 · PowerShell**
+
+```powershell
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.21.8 --check
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.21.8
+```
+
+</details>
+
+<details>
+<summary>Public stable .4 downloads and its optional enrollment process (for existing stable users)</summary>
+
+These controls target the public stable channel. Do not use them to downgrade a work installation to .4.
+
+[Workshop 2026.12.21.4](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.21.4) · Hermes 1.0.7 · [Installation and upgrade tests](https://github.com/freanocank/langlobal-agents-workshop-update/actions/runs/50763534979)
+
+**Optional company workspace.** Use a work-only installation. After updating, quit the Agent completely and relaunch it. On the model setup page, expand “Join company workspace”, enter a single-use code and confirm. The company server receives all new user and assistant message text, including ordinary chat, and usage statistics. Administrators can read this data for 30 days. Importing the past 30 days requires a separate selection. Leave the form blank to keep using the Agent locally. Use “反馈与设置” in the installation folder to pause or leave. Keep passwords and unauthorized material out of chats.
+
+| Department | Windows x64 | Apple silicon Mac |
+| --- | --- | --- |
+| Project management (PM) | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-pm-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-pm-darwin-arm64-full.zip) |
+| Art | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-art-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-art-darwin-arm64-full.zip) |
+| Resource | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-resource-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-resource-darwin-arm64-full.zip) |
+| Sales | [Download for Windows](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-sales-win32-x64-full.zip) | [Download for Mac](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-sales-darwin-arm64-full.zip) |
 
 Finish active tasks, choose **New chat**, then **Insert full prompt**. You can also open **Update prompt** from the sidebar and select **Insert into chat**. Review the message before sending it.
 
@@ -42,6 +87,8 @@ Check the launcher and package metadata for the installation directory, departme
 Preserve conversations, knowledge bases, custom skills and settings. Report the outcome, department, version and launcher path. For an in-place update, remind me to finish active tasks before reopening the Agent. After migration, use the launcher in the new directory.
 ```
 
+</details>
+
 ## Which folder to reopen
 
 | Installed version | Launcher | Your data |
@@ -49,7 +96,7 @@ Preserve conversations, knowledge bases, custom skills and settings. Report the 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. An older installation may need a full download of about 550 MB. After restarting, check the department, your previous conversations and the **Backend** version at the bottom right. The updater also refreshes the local guide, `使用说明.html`.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.21.8` for this pilot. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
 
 ## Department features
 
