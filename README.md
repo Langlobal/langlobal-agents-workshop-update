@@ -2,9 +2,9 @@
 
 [English](README_EN.md) | 中文
 
-[工作版试点 2026.12.22.1](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.1) · Hermes Agent 1.0.7 · [四部门构建记录](https://github.com/freanocank/langlobal-agents-workshop-update/actions/runs/50882654880) · [公开稳定版 .4](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.21.4)
+[公司工作版 2026.12.22.2](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.2) · Hermes Agent 1.0.7 · [四部门构建记录](https://github.com/freanocank/langlobal-agents-workshop-update/actions/runs/50889857051)
 
-**公司试点员工**请用下表的 2026.12.22.1 完整包。先确认部门和系统。旧电脑请先看[原地更新与迁移](#已经能打开-agent想升级)。本页下方保留公开稳定版 .4 的说明。
+请按部门和系统下载下表中的完整包。已有工作目录的同事请先看[原地更新与迁移](#已经能打开-agent想升级)。
 
 **首次登录**　请使用独立工作目录。填写工作邮箱，点「打开对话」，等管理员核实本人、部门和设备号后，重开原启动器。工作版需要审批，员工无需接入码。
 
@@ -16,10 +16,10 @@
 
 | 部门 | Windows x64 | Apple 芯片 Mac |
 | --- | --- | --- |
-| 项目管理（PM） | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-pm-darwin-arm64-full.zip) |
-| 美术 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-art-darwin-arm64-full.zip) |
-| 资源 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-resource-darwin-arm64-full.zip) |
-| 销售 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-sales-darwin-arm64-full.zip) |
+| 项目管理（PM） | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-pm-darwin-arm64-full.zip) |
+| 美术 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-art-darwin-arm64-full.zip) |
+| 资源 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-resource-darwin-arm64-full.zip) |
+| 销售 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-sales-darwin-arm64-full.zip) |
 
 1. 把完整包解压到独立目录。如果电脑上有旧版，保留旧目录。单独解压新包不会自动带入旧数据。
 2. Windows 双击 **Start Agent.exe**，Mac 双击 **setup.command**。旧版 Windows 只有 **start_hermes.bat** 时，先用它打开 Agent 并升级。
@@ -32,46 +32,32 @@
 
 ## 已经能打开 Agent，想升级
 
-**从旧版升级到工作版 2026.12.22.1**　结束任务并完整备份旧目录，保留隐藏文件。请管理员在原安装目录使用自带更新器指定 `--release workshop-2026.12.22.1`。不要直接发送默认升级提示词。它跟随 GitHub Latest，本次发布时仍指向 .4。全新解压不会自动迁移原目录的对话和工作资料。
+**企业微信**　获批后，在启动页点「连接企微」，用本人企业微信扫码确认。已绑定的授权在本机自动复用。若本机已有未绑定的授权，请核对归属后点「使用本机授权」。可分别检查微盘和在线文档的搜索权限，过期后按企微提示续期。凭据保留在本机。
+
+**更新程序**　完成任务并备份原目录（含隐藏文件）。仅升级工作专用目录。打开「升级提示词」，核对目标版本后发送，完成后重开启动器。默认跟随 GitHub Latest，当前为工作版 2026.12.22.2。单独解压完整包不会自动带入原目录的对话和资料。
 
 **后续技能更新**　四部门均按部门、系统和分组领取签名技能。工作时下载，完整重启时安装。程序、脚本和依赖仍随程序发布更新。
 
 <details>
-<summary>管理员在旧安装根目录升级到 2026.12.22.1 的命令</summary>
+<summary>管理员在旧安装根目录升级到 2026.12.22.2 的命令</summary>
 
 仅用于已有内置更新器的版本。退出程序并备份，再核查部门和目标版本。两套命令分别在本机对应的系统使用，第一行只检查，第二行执行。
 
 **Apple silicon Mac**
 
 ```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.1 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.1
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.2 --check
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.2
 ```
 
 **Windows x64 · PowerShell**
 
 ```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.1 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.1
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.2 --check
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.2
 ```
 
 </details>
-
-<details>
-<summary>公开稳定版 .4 的下载与旧版可选接入说明（仅供仍在使用该版本的同事）</summary>
-
-以下入口只用于公开稳定版。请勿用它们把公司工作版降回 .4。
-
-[Workshop 2026.12.21.4](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.21.4) · Hermes 1.0.7 · [四部门安装与升级验收](https://github.com/freanocank/langlobal-agents-workshop-update/actions/runs/50763534979)
-
-**接入公司工作区（可选）**　请使用工作专用安装。升级后完全退出并重新启动，在模型确认页展开「接入公司工作区」，输入一次性接入码并确认。接入后，所有新对话的用户发言和助手回复正文（包括普通问答）及使用统计都会自动同步到公司服务器，管理员可阅读，滚动保留 30 天。补录最近 30 天需另行勾选。留空可继续本机使用。安装目录中的「反馈与设置」可暂停或退出。请勿输入密码或无权分享的资料。
-
-| 部门 | Windows x64 | Apple 芯片 Mac |
-| --- | --- | --- |
-| 项目管理（PM） | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-pm-darwin-arm64-full.zip) |
-| 美术 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-art-darwin-arm64-full.zip) |
-| 资源 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-resource-darwin-arm64-full.zip) |
-| 销售 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.4/workshop-sales-darwin-arm64-full.zip) |
 
 等当前任务结束后，点击「新建对话」和「填入完整提示词」。也可以在侧栏点击「升级提示词」查看全文，再选「填入对话框」。检查内容后发送。
 
@@ -87,8 +73,6 @@
 保留旧安装里的会话、知识库、自定义技能和配置。请告诉我更新结果、部门、版本和该打开的启动器位置。如果识别不到安装目录或部门，请先问我。兼容版本原地更新后，提醒我等当前任务结束再重开 Agent。迁移到新目录时，请使用新目录里的启动器。
 ```
 
-</details>
-
 ## 更新完成后打开哪个目录
 
 | 当前版本 | 启动位置 | 资料保留方式 |
@@ -96,7 +80,7 @@
 | 0.23.4、0.23.5、1.0.4、1.0.6、1.0.7 | 通常重开原目录的启动器。跨版本升级时等运行时下载完成。 | 继续使用原目录的 `data/`。 |
 | 0.14.0、0.18.2 等早期版本 | 打开更新器返回的新目录。 | 保留旧目录，将兼容的会话、知识库和自定义技能复制到新目录。 |
 
-建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，试点版本为 `workshop-2026.12.22.1`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
+建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.22.2`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
 
 ## 部门功能
 
