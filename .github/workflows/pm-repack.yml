@@ -1,9 +1,9 @@
-name: Assemble a frontend or guide patch in a draft
+name: Assemble Workshop updates and full installers in a draft
 on:
   workflow_dispatch:
     inputs:
       full:
-        description: Rebuild PM full installers from the latest manifest and verified PM base installers
+        description: Build all eight full installers from verified department bases
         type: boolean
         default: false
       draft:
@@ -22,7 +22,7 @@ jobs:
   repack:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -41,19 +41,23 @@ jobs:
           gh release download --pattern '*' -D base
           (cd base && sha256sum --check SHA256SUMS)
           if [[ "${{ inputs.full }}" == true ]]; then
-            for platform in win32-x64 darwin-arm64; do
-              file="workshop-pm-$platform-full.zip"
-              if [[ ! -f "base/$file" ]]; then
-                version=$(jq -er --arg key "pm/$platform" '.full_base_releases[$key]' base/workshop-update.json)
-                [[ "$version" =~ ^workshop-[0-9.]+$ ]]
-                gh release download "$version" -p "$file" -p SHA256SUMS -D "fallback/$platform"
-                (cd "fallback/$platform" && awk -v f="$file" '$2 == f {print}' SHA256SUMS | sha256sum --check)
-                mv "fallback/$platform/$file" base/
-              fi
+            for role in art resource sales pm; do
+              for platform in win32-x64 darwin-arm64; do
+                file="workshop-$role-$platform-full.zip"
+                if [[ ! -f "base/$file" ]]; then
+                  version=$(jq -er --arg key "$role/$platform" '.full_base_releases[$key] // "workshop-2026.11.27.1"' base/workshop-update.json)
+                  [[ "$version" =~ ^workshop-[0-9.]+$ ]]
+                  dir="fallback/$role-$platform"
+                  gh release download "$version" -p "$file" -p SHA256SUMS -D "$dir"
+                  (cd "$dir" && awk -v f="$file" '$2 == f {print}' SHA256SUMS | sha256sum --check)
+                  mv "$dir/$file" base/
+                fi
+              done
             done
           fi
-          cp base/* assets/
-          rm -f assets/*-full.zip assets/SHA256SUMS
+          for file in base/*; do
+            [[ "$file" == *-full.zip || "$file" == */SHA256SUMS ]] || cp "$file" assets/
+          done
           while read -r name id; do
             [[ "$name" =~ ^(workshop-update\.json|hermes-webapp-[0-9]+\.zip|workshop-(pm|sales|resource|art)-(win32-x64|darwin-arm64)\.zip)$ ]]
             gh api "repos/$GH_REPO/releases/assets/$id" -H 'Accept: application/octet-stream' > "assets/$name"

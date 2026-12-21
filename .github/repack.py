@@ -1,5 +1,6 @@
-"""Build PM full packages from a published base and a frontend/launcher-only release."""
+"""Assemble public installers using only published bases and verified update files."""
 import base64
+from concurrent.futures import ProcessPoolExecutor
 from copy import copy
 import hashlib
 import json
@@ -7,7 +8,8 @@ import os
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 
-WEB = "hermes-runtime/source/apps/desktop/dist-webapp/"
+ROOT = "hermes-runtime/source/"
+WEB = ROOT + "apps/desktop/dist-webapp/"
 MANIFEST = "workshop-update.json"
 
 
@@ -16,75 +18,110 @@ def digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def runtime_patch(src, prefix, platform, output, manifest):
-    """Bring an older full installer up to the runtime used by the current release."""
-    root = "hermes-runtime/source/"
-    receipt = root + ".workshop-source.json"
-    commit = json.loads(src.read(prefix + receipt))["commit"]
+def check_path(name):
+    if name.startswith("/") or "\\" in name or ".." in name.split("/") or ":" in name:
+        raise ValueError(name)
+
+
+def repack(base, output, key, manifest):
+    role, platform = key.split("/")
+    windows = platform == "win32-x64"
+    prefix = role + ("/" if windows else "-mac/")
+    package = f"workshop-{role}-{platform}-full.zip"
+    target = manifest["targets"][key]
     transition = manifest["runtime_upgrade"]
-    if commit == transition["to"]:
-        return {}
-    route = transition if commit == transition["from"] else transition["alternates"][commit]
-    name = route["payloads"][platform]
-    assert digest(output / name) == manifest["assets"][name]["sha256"]
-    result = {}
-    with ZipFile(output / name) as patch:
-        index = ".workshop-runtime-delta.json"
-        plan = json.loads(patch.read(index))
-        assert not plan["removed"], "A delta with removals needs a full rebuild"
-        assert set(plan["previous"]) == set(patch.namelist()) - {index}
-        for path, before in plan["previous"].items():
-            assert path.startswith(root) and not path.startswith(WEB)
-            assert ".." not in path and "\\" not in path
-            original = prefix + path
-            if path not in (receipt, root + "install-stamp.json"):
-                current = hashlib.sha256(src.read(original)).hexdigest() if original in src.NameToInfo else None
-                assert current == before, path
-            result[path] = patch.read(path)
-    assert json.loads(result[receipt])["commit"] == transition["to"]
-    return result
+    web = transition["webapp"]
+    state = {"target": key, "release": manifest["release"], "assets": {
+        part: manifest["assets"][web if part == "webapp" else name]["sha256"]
+        for part, name in target.items()}}
+    revision = manifest.get("model_revision_by_target", {}).get(key, manifest.get("model_revision"))
+    if revision:
+        state["model_revision"] = revision
+    with ZipFile(base / package) as src:
+        def original_hash(path):
+            if prefix + path not in src.NameToInfo:
+                return None
+            return hashlib.sha256(src.read(prefix + path)).hexdigest()
 
+        def overlay(name):
+            with ZipFile(output / name) as patch:
+                result = {}
+                for path in patch.namelist():
+                    check_path(path)
+                    assert not path.endswith("/") and path not in result
+                    result[path] = patch.read(path)
+                return result
 
-def repack(base, output, platform, manifest):
-    key = "pm/" + platform
-    prefix = "pm/" if platform.startswith("win32") else "pm-mac/"
-    package = f"workshop-pm-{platform}-full.zip"
-    launcher = manifest["targets"][key]["launcher"]
-    web = manifest["runtime_upgrade"]["webapp"]
-    with ZipFile(output / launcher) as patch:
-        replacements = {path: patch.read(path) for path in patch.namelist()}
-        script = replacements["scripts/workshop_update.py"]
-        replacements["使用说明.html"] = base64.b64decode(
-            script.split(b"\n# WORKSHOP_GUIDE_DATA: ")[1].splitlines()[0], validate=True)
-    with (ZipFile(base / package) as src, ZipFile(output / web) as ui,
-          ZipFile(output / package, "w", compression=ZIP_DEFLATED) as dest):
-        state = json.loads(src.read(prefix + ".workshop-release.json"))
-        assert state["target"] == key and manifest["full_base_releases"][key] == manifest["release"]
-        assert state["assets"]["skills"] == digest(output / manifest["targets"][key]["skills"])
-        state["release"] = manifest["release"]
-        state["assets"].update(launcher=digest(output / launcher), webapp=digest(output / web))
-        replacements[".workshop-release.json"] = (json.dumps(state, indent=2) + "\n").encode()
-        assert all(prefix + name in src.NameToInfo for name in replacements)
-        replacements.update(runtime_patch(src, prefix, platform, output, manifest))
-        for entry in src.infolist():
-            if entry.filename.startswith(prefix + WEB):
-                continue
-            path = entry.filename.removeprefix(prefix)
-            content = replacements.pop(path) if path in replacements else src.read(entry)
-            dest.writestr(copy(entry), content)
-        for name, content in replacements.items():
-            assert name.startswith("hermes-runtime/source/")
-            dest.writestr(prefix + name, content)
-        for entry in ui.infolist():
-            assert entry.filename.startswith(WEB) and ".." not in entry.filename and "\\" not in entry.filename
-            content = ui.read(entry)
-            entry.filename = prefix + entry.filename
-            dest.writestr(entry, content)
+        def matches(path, data, allowed):
+            if original_hash(path) not in {*allowed, hashlib.sha256(data).hexdigest()}:
+                raise ValueError(f"Unexpected base file in {key}: {path}")
+
+        assert prefix + "setup_config.py" in src.NameToInfo, prefix
+        if prefix + ".workshop-release.json" in src.NameToInfo:
+            assert json.loads(src.read(prefix + ".workshop-release.json"))["target"] == key
+        changes = overlay(target["launcher"])
+        script = changes["scripts/workshop_update.py"]
+        for title, marker in [("使用说明.html", b"GUIDE"), ("Start Agent.exe", b"STARTER")]:
+            if windows or marker == b"GUIDE":
+                changes[title] = base64.b64decode(
+                    script.split(b"\n# WORKSHOP_" + marker + b"_DATA: ")[1].splitlines()[0], validate=True)
+                assert changes[title]
+        removed = set()
+        source = ROOT + ".workshop-source.json"
+        commit = json.loads(src.read(prefix + source))["commit"]
+        if commit != transition["to"]:
+            route = transition if commit == transition["from"] else transition["alternates"][commit]
+            patch = overlay(route["payloads"][platform])
+            plan = json.loads(patch.pop(".workshop-runtime-delta.json"))
+            assert set(plan["previous"]) == set(patch)
+            for path, data in patch.items():
+                assert path.startswith(ROOT) and not path.startswith(WEB)
+                if path not in (source, ROOT + "install-stamp.json"):
+                    matches(path, data, [plan["previous"][path]])
+            for path, before in plan["removed"].items():
+                assert path.startswith(ROOT) and not path.startswith(WEB)
+                assert original_hash(path) in (None, before), path
+                removed.add(path)
+            assert json.loads(patch[source])["commit"] == transition["to"]
+            changes.update(patch)
+        skills = overlay(target["skills"])
+        allowed = "data/skills/" if windows else "skills/"
+        receipt = manifest["assets"][target["skills"]]
+        assert set(skills) == set(receipt["previous"])
+        for path, data in skills.items():
+            assert path.startswith(allowed)
+            matches(path, data, [receipt["previous"][path], *receipt.get("compatible_previous", {}).get(path, [])])
+        for path, before in receipt.get("removed", {}).items():
+            assert path.startswith(allowed)
+            if original_hash(path) == before:
+                removed.add(path)
+        changes.update(skills)
+        changes[".workshop-release.json"] = (json.dumps(state, indent=2) + "\n").encode()
+        assert not removed.intersection(changes)
+        expected = {p: hashlib.sha256(b).digest() for p,b in changes.items()}
+        with ZipFile(output / package, "w", compression=ZIP_DEFLATED, compresslevel=2) as dest:
+            for entry in src.infolist():
+                path = entry.filename.removeprefix(prefix)
+                if path.startswith(WEB) or path in removed:
+                    continue
+                data = changes.pop(path) if path in changes else src.read(entry)
+                dest.writestr(copy(entry), data, compresslevel=2)
+            for name, data in changes.items():
+                dest.writestr(prefix + name, data)
+            with ZipFile(output / web) as ui:
+                for entry in ui.infolist():
+                    check_path(entry.filename)
+                    assert entry.filename.startswith(WEB)
+                    data = ui.read(entry)
+                    entry.filename = prefix + entry.filename
+                    dest.writestr(entry, data)
     with ZipFile(output / package) as result:
-        assert result.testzip() is None
-        assert len(result.namelist()) == len(set(result.namelist()))
-        with ZipFile(output / manifest["targets"][key]["skills"]) as skills:
-            assert all(result.read(prefix + n) == skills.read(n) for n in skills.namelist())
+        assert result.testzip() is None and len(result.namelist()) == len(set(result.namelist()))
+        assert all(hashlib.sha256(result.read(prefix + n)).digest() == h for n,h in expected.items())
+        assert all(prefix + n not in result.NameToInfo for n in removed)
+        assert json.loads(result.read(prefix + source))["commit"] == transition["to"]
+        assert b'agent["reasoning_effort"] = "high"' in result.read(prefix + "setup_config.py")
+        assert not any("/modules/game-media-lqa/" in n for n in result.namelist())
     print(package, digest(output / package), flush=True)
 
 
@@ -94,15 +131,19 @@ if __name__ == "__main__":
     old = json.loads((base / MANIFEST).read_text())
     assert old["runtime_upgrade"] == manifest["runtime_upgrade"] and old["targets"] == manifest["targets"]
     allowed = {manifest["runtime_upgrade"]["webapp"], *(row["launcher"] for row in manifest["targets"].values())}
+    assert set(old["assets"]) == set(manifest["assets"])
     for name, receipt in manifest["assets"].items():
         assert name in allowed or old["assets"][name] == receipt
         assert digest(output / name) == receipt["sha256"] and (output / name).stat().st_size == receipt["size"]
     if os.getenv("FULL", "true") == "true":
-        for platform in ("darwin-arm64", "win32-x64"):
-            repack(base, output, platform, manifest)
+        assert set(manifest["full_base_releases"]) == set(manifest["targets"])
+        assert set(manifest["full_base_releases"].values()) == {manifest["release"]}
+        with ProcessPoolExecutor(max_workers=2) as pool:
+            jobs = [pool.submit(repack, base, output, key, manifest) for key in sorted(manifest["targets"])]
+            for job in jobs:
+                job.result()
     else:
         assert old.get("full_base_releases") == manifest.get("full_base_releases")
-        assert set(old["assets"]) == set(manifest["assets"])
     (output / "SHA256SUMS").write_text("".join(
         f"{digest(path)}  {path.name}\n" for path in sorted(output.iterdir()) if path.name != "SHA256SUMS"
     ))
