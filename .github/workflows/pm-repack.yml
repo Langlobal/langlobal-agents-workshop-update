@@ -7,11 +7,11 @@ on:
         type: boolean
         default: false
       draft:
-        description: Numeric release ID of a pre-populated draft
+        description: Numeric release ID of a draft. Leave assets empty to rebuild from Latest.
         required: true
         type: string
       manifest:
-        description: SHA-256 of the new workshop-update.json
+        description: Manifest SHA-256 of the draft, or of Latest for an empty draft
         required: true
         type: string
 
@@ -63,7 +63,12 @@ jobs:
             gh api "repos/$GH_REPO/releases/assets/$id" -H 'Accept: application/octet-stream' > "assets/$name"
           done < <(jq -r '.assets[] | [.name, .id] | @tsv' draft.json)
           echo "$MANIFEST  assets/workshop-update.json" | sha256sum --check
-          test "$(jq -r .tag_name draft.json)" = "$(jq -r .release assets/workshop-update.json)"
+          if jq -e '.assets | length == 0' draft.json; then
+            [[ "${{ inputs.full }}" == true ]]
+            echo "REBUILD_TAG=$(jq -r .tag_name draft.json)" >> "$GITHUB_ENV"
+          else
+            test "$(jq -r .tag_name draft.json)" = "$(jq -r .release assets/workshop-update.json)"
+          fi
       - name: Assemble packages without executing any downloaded package
         env:
           FULL: ${{ inputs.full }}

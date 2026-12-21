@@ -23,6 +23,32 @@ def check_path(name):
         raise ValueError(name)
 
 
+def retag(base, output, manifest, tag):
+    """Derive a full release from Latest. Only change the release binding in the launchers."""
+    old_tag = manifest["release"]
+    assert old_tag != tag
+    manifest["release"] = tag
+    manifest["full_base_releases"] = dict.fromkeys(manifest["targets"], tag)
+    marker = b"\n# WORKSHOP_RUNTIME_DATA: "
+    for target in manifest["targets"].values():
+        name = target["launcher"]
+        assert digest(base / name) == manifest["assets"][name]["sha256"]
+        with ZipFile(base / name) as src, ZipFile(output / name, "w") as dest:
+            assert src.namelist().count("scripts/workshop_update.py") == 1
+            for item in src.infolist():
+                data = src.read(item)
+                if item.filename == "scripts/workshop_update.py":
+                    head, sep, body = data.partition(marker)
+                    encoded, _, tail = body.partition(b"\n")
+                    pending = json.loads(base64.b64decode(encoded, validate=True))
+                    assert sep and pending["release"] == old_tag
+                    pending["release"] = tag
+                    data = head + sep + base64.b64encode(json.dumps(pending).encode()) + b"\n" + tail
+                dest.writestr(copy(item), data)
+        manifest["assets"][name].update(size=(output / name).stat().st_size, sha256=digest(output / name))
+    (output / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+
+
 def repack(base, output, key, manifest):
     role, platform = key.split("/")
     windows = platform == "win32-x64"
@@ -130,6 +156,9 @@ if __name__ == "__main__":
     manifest = json.loads((output / MANIFEST).read_text())
     old = json.loads((base / MANIFEST).read_text())
     assert old["runtime_upgrade"] == manifest["runtime_upgrade"] and old["targets"] == manifest["targets"]
+    if os.getenv("REBUILD_TAG"):
+        assert old == manifest
+        retag(base, output, manifest, os.environ["REBUILD_TAG"])
     allowed = {manifest["runtime_upgrade"]["webapp"], *(row["launcher"] for row in manifest["targets"].values())}
     assert set(old["assets"]) == set(manifest["assets"])
     for name, receipt in manifest["assets"].items():
