@@ -2,9 +2,9 @@
 
 [English](README_EN.md) | 中文
 
-[工作版试点 2026.12.21.8](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.21.8) · Hermes Agent 1.0.7 · [四部门构建记录](https://github.com/freanocank/langlobal-agents-workshop-update/actions/runs/50821300206) · [公开稳定版 .4](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.21.4)
+[工作版试点 2026.12.22.1](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.1) · Hermes Agent 1.0.7 · [四部门构建记录](https://github.com/freanocank/langlobal-agents-workshop-update/actions/runs/50882654880) · [公开稳定版 .4](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.21.4)
 
-**公司试点员工**请用下表的 .8 完整包。先确认部门和系统。旧电脑请先看[原地更新与迁移](#已经能打开-agent想升级)。本页下方保留公开稳定版 .4 的说明。
+**公司试点员工**请用下表的 2026.12.22.1 完整包。先确认部门和系统。旧电脑请先看[原地更新与迁移](#已经能打开-agent想升级)。本页下方保留公开稳定版 .4 的说明。
 
 **首次登录**　请使用独立工作目录。填写工作邮箱，点「打开对话」，等管理员核实本人、部门和设备号后，重开原启动器。工作版需要审批，员工无需接入码。
 
@@ -16,10 +16,10 @@
 
 | 部门 | Windows x64 | Apple 芯片 Mac |
 | --- | --- | --- |
-| 项目管理（PM） | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-pm-darwin-arm64-full.zip) |
-| 美术 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-art-darwin-arm64-full.zip) |
-| 资源 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-resource-darwin-arm64-full.zip) |
-| 销售 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.8/workshop-sales-darwin-arm64-full.zip) |
+| 项目管理（PM） | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-pm-darwin-arm64-full.zip) |
+| 美术 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-art-darwin-arm64-full.zip) |
+| 资源 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-resource-darwin-arm64-full.zip) |
+| 销售 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.1/workshop-sales-darwin-arm64-full.zip) |
 
 1. 把完整包解压到独立目录。如果电脑上有旧版，保留旧目录。单独解压新包不会自动带入旧数据。
 2. Windows 双击 **Start Agent.exe**，Mac 双击 **setup.command**。旧版 Windows 只有 **start_hermes.bat** 时，先用它打开 Agent 并升级。
@@ -28,31 +28,31 @@
 
 **推理强度默认选「高」（high）。** 升级会保留原有档位、关闭思考和分模型设置。若仍显示「最高」，点输入框中模型旁的档位即可切换。可选档位取决于模型。
 
-试点版 .8 的安装包内仍附有旧版下载链接。请使用上表，或参阅管理员提供的新版《Langlobal Agent 使用说明》。
+完整包和增量更新均附带新版手册。安装或更新完成后，打开安装目录中的 **使用说明.html**。
 
 ## 已经能打开 Agent，想升级
 
-**从旧版升级到工作版 .8**　结束任务并完整备份旧目录，保留隐藏文件。请管理员在原安装目录使用自带更新器指定 `--release workshop-2026.12.21.8`。不要直接发送默认升级提示词。它跟随 GitHub Latest，本次发布时仍指向 .4。全新解压不会自动迁移原目录的对话和工作资料。
+**从旧版升级到工作版 2026.12.22.1**　结束任务并完整备份旧目录，保留隐藏文件。请管理员在原安装目录使用自带更新器指定 `--release workshop-2026.12.22.1`。不要直接发送默认升级提示词。它跟随 GitHub Latest，本次发布时仍指向 .4。全新解压不会自动迁移原目录的对话和工作资料。
 
 **后续技能更新**　四部门均按部门、系统和分组领取签名技能。工作时下载，完整重启时安装。程序、脚本和依赖仍随程序发布更新。
 
 <details>
-<summary>管理员在旧安装根目录升级到 .8 的命令</summary>
+<summary>管理员在旧安装根目录升级到 2026.12.22.1 的命令</summary>
 
 仅用于已有内置更新器的版本。退出程序并备份，再核查部门和目标版本。两套命令分别在本机对应的系统使用，第一行只检查，第二行执行。
 
 **Apple silicon Mac**
 
 ```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.21.8 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.21.8
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.1 --check
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.1
 ```
 
 **Windows x64 · PowerShell**
 
 ```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.21.8 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.21.8
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.1 --check
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.1
 ```
 
 </details>
@@ -96,7 +96,7 @@
 | 0.23.4、0.23.5、1.0.4、1.0.6、1.0.7 | 通常重开原目录的启动器。跨版本升级时等运行时下载完成。 | 继续使用原目录的 `data/`。 |
 | 0.14.0、0.18.2 等早期版本 | 打开更新器返回的新目录。 | 保留旧目录，将兼容的会话、知识库和自定义技能复制到新目录。 |
 
-建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，试点版本为 `workshop-2026.12.21.8`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
+建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，试点版本为 `workshop-2026.12.22.1`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
 
 ## 部门功能
 
