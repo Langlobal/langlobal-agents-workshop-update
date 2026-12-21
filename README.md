@@ -4,14 +4,14 @@
 
 ## 第一次安装，或原来的程序打不开
 
-按部门和系统下载基础包。**首次打开后，请先按下方步骤更新一次**，即可取得 [Langlobal 最新发布版](https://github.com/freanocank/langlobal-agents-workshop-update/releases/latest)。每次更新会按需下载 Hermes 框架、网页端、技能及离线使用说明。Hermes 官方新版本经 Langlobal 适配并发布后，才会通过这个入口提供。
+按部门和系统下载完整包。四个部门的 Windows 和 Mac 版本均已内置 Hermes 1.0.7。已有安装可直接按下方步骤升级，后续更新见 [Langlobal 最新发布版](https://github.com/freanocank/langlobal-agents-workshop-update/releases/latest)。每次更新会按需下载 Hermes 框架、网页端、技能及离线使用说明。Hermes 官方新版本经 Langlobal 适配并发布后，才会通过这个入口提供。
 
 | 部门 | Windows x64 | Apple 芯片 Mac |
 | --- | --- | --- |
-| 项目管理（PM） | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.1/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.1/workshop-pm-darwin-arm64-full.zip) |
-| 美术 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.11.27.1/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.11.27.1/workshop-art-darwin-arm64-full.zip) |
-| 资源 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.11.27.1/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.11.27.1/workshop-resource-darwin-arm64-full.zip) |
-| 销售 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.11.27.1/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.11.27.1/workshop-sales-darwin-arm64-full.zip) |
+| 项目管理（PM） | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.2/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.2/workshop-pm-darwin-arm64-full.zip) |
+| 美术 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.2/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.2/workshop-art-darwin-arm64-full.zip) |
+| 资源 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.2/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.2/workshop-resource-darwin-arm64-full.zip) |
+| 销售 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.2/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.21.2/workshop-sales-darwin-arm64-full.zip) |
 
 完整解压到独立目录。Windows 双击带 Langlobal 标志的 **Start Agent**，旧包可先打开 **start_hermes.bat**。Mac 双击 **setup.command**。在浏览器里确认模型，默认是 DeepSeek Flash。项目配置、知识库和工作资料由获授权的同事在本机提供。
 
