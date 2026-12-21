@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: Rebuild PM full installers when the base contains both full packages
+        description: Rebuild PM full installers from the latest manifest and verified PM base installers
         type: boolean
         default: false
       draft:
@@ -40,6 +40,18 @@ jobs:
           mkdir base assets
           gh release download --pattern '*' -D base
           (cd base && sha256sum --check SHA256SUMS)
+          if [[ "${{ inputs.full }}" == true ]]; then
+            for platform in win32-x64 darwin-arm64; do
+              file="workshop-pm-$platform-full.zip"
+              if [[ ! -f "base/$file" ]]; then
+                version=$(jq -er --arg key "pm/$platform" '.full_base_releases[$key]' base/workshop-update.json)
+                [[ "$version" =~ ^workshop-[0-9.]+$ ]]
+                gh release download "$version" -p "$file" -p SHA256SUMS -D "fallback/$platform"
+                (cd "fallback/$platform" && awk -v f="$file" '$2 == f {print}' SHA256SUMS | sha256sum --check)
+                mv "fallback/$platform/$file" base/
+              fi
+            done
+          fi
           cp base/* assets/
           rm -f assets/*-full.zip assets/SHA256SUMS
           while read -r name id; do
