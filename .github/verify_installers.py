@@ -1,5 +1,6 @@
 """Test published department packages with synthetic profiles on native runners."""
 import hashlib
+from http.client import HTTPConnection
 import json
 import os
 from pathlib import Path
@@ -7,7 +8,9 @@ import platform
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
+import time
 import zipfile
 
 tag, role = os.environ["TAG"], os.environ["ROLE"]
@@ -46,6 +49,47 @@ def unpack(version, path, checks):
     return path / (role if windows else role + "-mac")
 
 
+def check_setup(root, python, env):
+    # An unapproved installation opens the work-email form even with --ensure.
+    # Exercise the real loopback page and Cancel without submitting an account.
+    env = dict(env, BROWSER=f'"{Path(sys.executable).as_posix()}" -I -S -c pass %s')
+    with tempfile.TemporaryDirectory() as scratch:
+        log = Path(scratch) / "setup.log"
+        command = [python, "-B", "setup_config.py", "--ensure", "--data-dir", root / "data"]
+        with log.open("wb") as out, subprocess.Popen(
+            command, cwd=root, env=env, stdin=subprocess.DEVNULL, stdout=out
+        ) as process:
+            try:
+                deadline = time.monotonic() + 540
+                while True:
+                    match = re.search(rb"browser: http://127\.0\.0\.1:(\d+)(/[\w-]+)\r?\n", log.read_bytes())
+                    if match:
+                        break
+                    if process.poll() is not None or time.monotonic() > deadline:
+                        raise RuntimeError("Setup did not open the local sign-in page")
+                    time.sleep(0.25)
+                path = match[2].decode("ascii")
+                http = HTTPConnection("127.0.0.1", int(match[1]), timeout=15)
+                try:
+                    http.request("GET", path)
+                    response = http.getresponse()
+                    page = response.read().decode()
+                    assert response.status == 200 and response.getheader("Cache-Control") == "no-store"
+                    assert 'name="work_email"' in page and "Langlobal Agent" in page
+                    assert "A key is saved" in page and "fixture-only" not in page
+                    http.request("POST", path, b"action=cancel",
+                                 {"Content-Type": "application/x-www-form-urlencoded"})
+                    response = http.getresponse()
+                    assert response.status == 200 and b"Launch cancelled" in response.read()
+                finally:
+                    http.close()
+                assert process.wait(timeout=15) == 2
+            finally:
+                if process.poll() is None:
+                    process.kill()
+    assert not any((root / ".pa" / name).exists() for name in ("request.json", "device.json"))
+
+
 def test(root, bootstrap, manifest, upgrade):
     data = root / "data"
     runtime = root / "hermes-runtime"
@@ -76,7 +120,9 @@ def test(root, bootstrap, manifest, upgrade):
     if upgrade:
         run(*command, "--check")
         run(*command)
-    run(python, "setup_config.py", "--ensure", "--data-dir", data)
+    saved = (data / "config.yaml").read_bytes()
+    check_setup(root, python, env)
+    assert (data / "config.yaml").read_bytes() == saved
     state = json.loads((root / ".workshop-release.json").read_text())
     assert state["target"] == key and state["release"] == tag
     identity = json.loads((runtime / "source/.workshop-source.json").read_text())
@@ -93,7 +139,9 @@ def test(root, bootstrap, manifest, upgrade):
     for name, content in fixtures.items():
         assert (data / name).read_bytes() == content, name
     expected = "max" if upgrade else "high"
-    run(python, "-c", "import yaml; c=yaml.safe_load(open('data/config.yaml',encoding='utf-8')); "
+    # Cancel never persists settings. Check the packaged defaults on an in-memory copy.
+    run(python, "-B", "-c", "import runpy,yaml; c=yaml.safe_load(open('data/config.yaml',encoding='utf-8')); "
+        "runpy.run_path('setup_config.py')['_set_startup_defaults'](c); "
         f"assert c['agent']['reasoning_effort']=={expected!r}; "
         "assert c['display']['language']=='en' and c['model']['streaming'] is False")
     run(*command, "--check")
