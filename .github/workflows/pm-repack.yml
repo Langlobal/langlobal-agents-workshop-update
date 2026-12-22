@@ -58,6 +58,11 @@ jobs:
           for file in base/*; do
             [[ "$file" == *-full.zip || "$file" == */SHA256SUMS ]] || cp "$file" assets/
           done
+          # Pin both public bootstrap scripts to the same reviewed workflow commit.
+          for file in workshop_update.py workshop_update_runtime.py; do
+            gh api "repos/$GH_REPO/contents/$file?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "assets/$file"
+            python3 -c 'import sys; compile(open(sys.argv[1], "rb").read(), sys.argv[1], "exec")' "assets/$file"
+          done
           while read -r name id; do
             [[ "$name" =~ ^(workshop-update\.json|hermes-webapp-[0-9]+\.zip|workshop-(pm|sales|resource|art)-(win32-x64|darwin-arm64)\.zip)$ ]]
             gh api "repos/$GH_REPO/releases/assets/$id" -H 'Accept: application/octet-stream' > "assets/$name"

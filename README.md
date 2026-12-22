@@ -2,7 +2,7 @@
 
 [English](README_EN.md) | 中文
 
-[公司工作版 2026.12.22.2](https://github.com/freanocank/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.2) · Hermes Agent 1.0.7 · [四部门构建记录](https://github.com/freanocank/langlobal-agents-workshop-update/actions/runs/50889857051)
+[公司工作版 2026.12.22.2](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.2) · Hermes Agent 1.0.7 · [四部门构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/50889857051)
 
 请按部门和系统下载下表中的完整包。已有工作目录的同事请先看[原地更新与迁移](#已经能打开-agent想升级)。
 
@@ -16,10 +16,10 @@
 
 | 部门 | Windows x64 | Apple 芯片 Mac |
 | --- | --- | --- |
-| 项目管理（PM） | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-pm-darwin-arm64-full.zip) |
-| 美术 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-art-darwin-arm64-full.zip) |
-| 资源 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-resource-darwin-arm64-full.zip) |
-| 销售 | [下载 Windows 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-sales-darwin-arm64-full.zip) |
+| 项目管理（PM） | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-pm-darwin-arm64-full.zip) |
+| 美术 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-art-darwin-arm64-full.zip) |
+| 资源 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-resource-darwin-arm64-full.zip) |
+| 销售 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.2/workshop-sales-darwin-arm64-full.zip) |
 
 1. 把完整包解压到独立目录。如果电脑上有旧版，保留旧目录。单独解压新包不会自动带入旧数据。
 2. Windows 双击 **Start Agent.exe**，Mac 双击 **setup.command**。旧版 Windows 只有 **start_hermes.bat** 时，先用它打开 Agent 并升级。
@@ -63,12 +63,12 @@
 
 ![聊天页的升级入口和模型旁的「高」档位](docs/chat.png)
 
-**旧版看不到升级入口时**，将下面整段话发给正在使用的 Agent。更新器会从[最新正式版](https://github.com/freanocank/langlobal-agents-workshop-update/releases/latest)选择部门和平台匹配的文件，下载后校验 SHA-256。
+**旧版看不到升级入口时**，将下面整段话发给正在使用的 Agent。更新器会从[最新正式版](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/latest)选择部门和平台匹配的文件，下载后校验 SHA-256。
 
 ```text
 请把当前的 Langlobal Agent 更新到公开更新仓的 Latest（最新发布版）。
 
-先根据当前启动器和包内标识核对安装目录、部门和操作系统。请自动把 https://github.com/freanocank/langlobal-agents-workshop-update/releases/latest/download/workshop_update.py 下载到临时目录，用当前包内的 Python 执行，参数为 --root "<当前安装目录>" --open。如果遇到较早的版本，让更新器下载对应的完整包并自动迁移，等它完成。
+先根据当前启动器和包内标识核对安装目录、部门和操作系统。请自动把 https://github.com/Langlobal/langlobal-agents-workshop-update/releases/latest/download/workshop_update.py 下载到临时目录，用当前包内的 Python 执行，参数为 --root "<当前安装目录>" --open。如果遇到较早的版本，让更新器下载对应的完整包并自动迁移，等它完成。
 
 保留旧安装里的会话、知识库、自定义技能和配置。请告诉我更新结果、部门、版本和该打开的启动器位置。如果识别不到安装目录或部门，请先问我。兼容版本原地更新后，提醒我等当前任务结束再重开 Agent。迁移到新目录时，请使用新目录里的启动器。
 ```

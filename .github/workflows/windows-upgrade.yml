@@ -33,7 +33,7 @@ jobs:
           tag = os.environ["TAG"]
           if not re.fullmatch(r"workshop-[0-9]+(?:\.[0-9]+)+", tag):
               raise ValueError("Expected a published Workshop tag")
-          origin = "https://github.com/freanocank/langlobal-agents-workshop-update/releases/download"
+          origin = "https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download"
           base = "workshop-2026.11.30.1"
           folder = Path(os.environ["RUNNER_TEMP"]) / "pm-test"
           folder.mkdir()

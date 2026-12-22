@@ -20,7 +20,7 @@ from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZipFile
 
 
-REPOSITORY = "freanocank/langlobal-agents-workshop-update"
+REPOSITORY = "Langlobal/langlobal-agents-workshop-update"
 UPDATER_URL = f"https://raw.githubusercontent.com/{REPOSITORY}/main/workshop_update_runtime.py"
 BASE_RELEASE = "workshop-2026.11.27.1"
 MIGRATION = ".workshop-migrated.json"

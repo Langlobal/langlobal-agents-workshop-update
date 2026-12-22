@@ -19,7 +19,7 @@ target = "win32-x64" if windows else "darwin-arm64"
 key = role + "/" + target
 package = f"workshop-{role}-{target}-full.zip"
 old_tag = "workshop-2026.12.21.1" if role == "pm" else "workshop-2026.11.27.1"
-origin = "https://github.com/freanocank/langlobal-agents-workshop-update/releases/download/"
+origin = "https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/"
 
 
 def fetch(version, name, checks=None):

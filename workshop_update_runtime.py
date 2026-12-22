@@ -21,7 +21,7 @@ import urllib.request
 import zipfile
 
 
-REPOSITORY = "freanocank/langlobal-agents-workshop-update"
+REPOSITORY = "Langlobal/langlobal-agents-workshop-update"
 MANIFEST = "workshop-update.json"
 STATE = ".workshop-release.json"
 RUNTIME_SOURCE = "hermes-runtime/source/"
