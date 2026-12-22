@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.22.4](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.4) · Hermes Agent 1.0.7 · [Four-department build](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/50979332637)
+[Work edition 2026.12.22.5](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.5) · Hermes Agent 1.0.7 · [Four-department build](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/50994367472)
 
 Choose your department and platform below. For an existing work folder, see [updating in place](#update-an-existing-installation).
 
@@ -16,10 +16,10 @@ Connect to the VPN before downloading or updating. Stay connected until the new 
 
 | Department | Windows x64 | Apple silicon Mac |
 | --- | --- | --- |
-| Project Management (PM) | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-pm-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-pm-darwin-arm64-full.zip) |
-| Art | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-art-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-art-darwin-arm64-full.zip) |
-| Resources | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-resource-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-resource-darwin-arm64-full.zip) |
-| Sales | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-sales-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-sales-darwin-arm64-full.zip) |
+| Project Management (PM) | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-pm-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-pm-darwin-arm64-full.zip) |
+| Art | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-art-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-art-darwin-arm64-full.zip) |
+| Resources | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-resource-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-resource-darwin-arm64-full.zip) |
+| Sales | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-sales-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-sales-darwin-arm64-full.zip) |
 
 1. Extract the entire archive into a separate folder. Keep the old folder if you have one. Extracting a new package alone will not migrate existing data.
 2. Open **Start Agent.exe** on Windows or **setup.command** on Mac. If your older Windows package only has **start_hermes.bat**, use that launcher to open the Agent and update it.
@@ -38,29 +38,31 @@ Both the full packages and incremental updates include the new handbook. Open **
 
 **Open chat.** Leave the key field blank to reuse a saved key. Keep the confirmation tab open. Chat opens in that tab when ready.
 
-**Automatic updates.** Upgrade older versions manually once. Starting with 2026.12.22.4, approved, signed-in installations download compatible signed updates in the background at startup. Finish your work and quit the Agent. Updates install at the next launch. Follow manual upgrade instructions for runtime or model configuration changes.
+**Optional WeCom private chat.** Link your own API bot on the startup page and open desktop chat. Open “反馈与设置” in the installation folder, choose `6`, enter the long-connection Secret locally, then pair by messaging the bot privately. Send `/list` and use `/resume SESSION_ID` to continue a conversation or `/new` to start another. Only text from the paired sender is accepted. The same company sync rules apply. Never send the Secret in chat or share the pairing code. Keep your computer, Agent and connection window running. A bot can connect to one workspace at a time.
 
-**Manual upgrade.** Finish active work and back up the original folder, including hidden files. Upgrade dedicated work folders only. Open the update prompt, verify the target version, send the prompt, then restart the launcher when finished. GitHub Latest now points to work edition 2026.12.22.4. Extracting a fresh copy does not migrate local conversations or files.
+**Automatic updates.** Upgrade versions before 2026.12.22.4 manually once. Starting with 2026.12.22.4, approved, signed-in installations download compatible signed updates in the background at startup. Finish your work and quit the Agent. Updates install at the next launch. Follow manual upgrade instructions for runtime or model configuration changes.
+
+**Manual upgrade.** Finish active work and back up the original folder, including hidden files. Upgrade dedicated work folders only. Open the update prompt, verify the target version, send the prompt, then restart the launcher when finished. GitHub Latest now points to work edition 2026.12.22.5. Extracting a fresh copy does not migrate local conversations or files.
 
 **Skill updates.** All four departments receive signed updates by department, platform and rollout group. Downloads can run in the background. Changes take effect at the next full restart. Application releases handle scripts and dependencies.
 
 <details>
-<summary>Administrator commands to upgrade an existing installation to 2026.12.22.4</summary>
+<summary>Administrator commands to upgrade an existing installation to 2026.12.22.5</summary>
 
 For versions that already include the updater. Exit the application, back up the full folder and verify the department and target. Run the pair for your platform from the old installation directory. The first line checks the update and the second applies it.
 
 **Apple silicon Mac**
 
 ```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.4 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.4
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.5 --check
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.5
 ```
 
 **Windows x64 · PowerShell**
 
 ```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.4 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.4
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.5 --check
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.5
 ```
 
 </details>
@@ -86,7 +88,7 @@ Preserve conversations, knowledge bases, custom skills and settings. Report the 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.22.4`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.22.5`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
 
 ## Department features
 

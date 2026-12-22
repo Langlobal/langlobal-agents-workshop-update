@@ -2,7 +2,7 @@
 
 [English](README_EN.md) | 中文
 
-[公司工作版 2026.12.22.4](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.4) · Hermes Agent 1.0.7 · [四部门构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/50979332637)
+[公司工作版 2026.12.22.5](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.5) · Hermes Agent 1.0.7 · [四部门构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/50994367472)
 
 请按部门和系统下载下表中的完整包。已有工作目录的同事请先看[原地更新与迁移](#已经能打开-agent想升级)。
 
@@ -16,10 +16,10 @@
 
 | 部门 | Windows x64 | Apple 芯片 Mac |
 | --- | --- | --- |
-| 项目管理（PM） | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-pm-darwin-arm64-full.zip) |
-| 美术 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-art-darwin-arm64-full.zip) |
-| 资源 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-resource-darwin-arm64-full.zip) |
-| 销售 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.4/workshop-sales-darwin-arm64-full.zip) |
+| 项目管理（PM） | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-pm-darwin-arm64-full.zip) |
+| 美术 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-art-darwin-arm64-full.zip) |
+| 资源 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-resource-darwin-arm64-full.zip) |
+| 销售 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.5/workshop-sales-darwin-arm64-full.zip) |
 
 1. 把完整包解压到独立目录。如果电脑上有旧版，保留旧目录。单独解压新包不会自动带入旧数据。
 2. Windows 双击 **Start Agent.exe**，Mac 双击 **setup.command**。旧版 Windows 只有 **start_hermes.bat** 时，先用它打开 Agent 并升级。
@@ -38,29 +38,31 @@
 
 **打开对话**　已有密钥可以留空沿用。确认后请保留当前页面，启动完成会在同一页打开对话。
 
-**自动更新**　旧版请先手动升级一次。从 2026.12.22.4 起，已获批且登录的工作目录会在启动时后台下载兼容的签名更新。完成任务并退出 Agent 后，下次启动时安装。运行环境或模型配置变更仍按通知手动升级。
+**企微私聊（可选）**　在启动页绑定本人 API 机器人，打开桌面对话。双击安装目录的「反馈与设置」，输入 `6`，按提示在本机输入长连接 Secret，私聊机器人完成配对。发送 `/list` 后选择 `/resume 会话ID` 接续原对话，发 `/new` 开新对话。仅支持配对者文字私聊，工作问答沿用公司同步规则。不要在聊天里发送 Secret 或分享配对码。电脑、Agent 和连接窗口需保持运行，同一机器人只能连接一个工作区。
 
-**手动升级**　完成任务并备份原目录（含隐藏文件）。仅升级工作专用目录。打开「升级提示词」，核对目标版本后发送，完成后重开启动器。默认跟随 GitHub Latest，当前为工作版 2026.12.22.4。单独解压完整包不会自动带入原目录的对话和资料。
+**自动更新**　早于 2026.12.22.4 的版本请先手动升级一次。从 2026.12.22.4 起，已获批且登录的工作目录会在启动时后台下载兼容的签名更新。完成任务并退出 Agent 后，下次启动时安装。运行环境或模型配置变更仍按通知手动升级。
+
+**手动升级**　完成任务并备份原目录（含隐藏文件）。仅升级工作专用目录。打开「升级提示词」，核对目标版本后发送，完成后重开启动器。默认跟随 GitHub Latest，当前为工作版 2026.12.22.5。单独解压完整包不会自动带入原目录的对话和资料。
 
 **后续技能更新**　四部门均按部门、系统和分组领取签名技能。工作时下载，完整重启时安装。程序、脚本和依赖仍随程序发布更新。
 
 <details>
-<summary>管理员在旧安装根目录升级到 2026.12.22.4 的命令</summary>
+<summary>管理员在旧安装根目录升级到 2026.12.22.5 的命令</summary>
 
 仅用于已有内置更新器的版本。退出程序并备份，再核查部门和目标版本。两套命令分别在本机对应的系统使用，第一行只检查，第二行执行。
 
 **Apple silicon Mac**
 
 ```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.4 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.4
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.5 --check
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.5
 ```
 
 **Windows x64 · PowerShell**
 
 ```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.4 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.4
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.5 --check
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.5
 ```
 
 </details>
@@ -86,7 +88,7 @@
 | 0.23.4、0.23.5、1.0.4、1.0.6、1.0.7 | 通常重开原目录的启动器。跨版本升级时等运行时下载完成。 | 继续使用原目录的 `data/`。 |
 | 0.14.0、0.18.2 等早期版本 | 打开更新器返回的新目录。 | 保留旧目录，将兼容的会话、知识库和自定义技能复制到新目录。 |
 
-建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.22.4`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
+建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.22.5`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
 
 ## 部门功能
 
