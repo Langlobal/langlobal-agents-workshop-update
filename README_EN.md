@@ -2,9 +2,9 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.22.6](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.6) · Hermes Agent 1.0.7 · [Four-department build](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51006759713)
+[Work edition 2026.12.22.6](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.6) · Hermes Agent 1.0.7 · Python 3.14 · [Four-department build](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51006759713)
 
-Choose your department and platform below. For an existing work folder, see [updating in place](#update-an-existing-installation).
+Check the [department features](#department-features), then choose your department and platform below. For an existing work folder, see [updating in place](#update-an-existing-installation).
 
 **First sign-in.** Use a separate folder for work. Enter your work email and select **Open chat**. An administrator verifies your identity, department and device ID. Reopen the same launcher after approval. No enrollment code is needed.
 
@@ -23,14 +23,14 @@ Connect to the VPN before downloading or updating. Stay connected until the new 
 
 1. Extract the entire archive into a separate folder. Keep the old folder if you have one. Extracting a new package alone will not migrate existing data.
 2. Open **Start Agent.exe** on Windows or **setup.command** on Mac. If your older Windows package only has **start_hermes.bat**, use that launcher to open the Agent and update it.
-3. The model setup page opens in your browser. The default endpoint is `https://api.deepseek.com` and the default model is DeepSeek Flash (`deepseek-flash`). Enter your API key on first use. On later launches, leave the key field blank to reuse the saved key.
+3. The model setup page opens in your browser. It starts in Simplified Chinese and remembers your language selection. The default endpoint is `https://api.deepseek.com` and the default model is DeepSeek Flash (`deepseek-flash`). Enter your API key on first use. On later launches, leave the key field blank to reuse the saved key.
 4. In the work edition, enter your work email and select **Open chat**. After administrator approval, reopen the launcher in the same folder. Share only the details needed for verification, such as your work email and device ID. If the OS blocks the launcher, contact IT and leave system protections in place.
 
 **Reasoning effort defaults to High** (`high`). Updates preserve a saved effort level, disabled thinking and per-model preferences. If you still see Max, select the level next to the model in the composer to change it. Available levels depend on the model.
 
 Both the full packages and incremental updates include the new handbook. Open **使用说明.html** in the installation folder after installation or update.
 
-## Update an existing installation
+## Open chat, connect WeCom and look up past work
 
 **WeCom.** Once approved, select **Connect** in the WeCom section on the startup page and scan the code with your own account. The launcher reuses a linked authorization on this computer. Only select **Use existing** if the local authorization belongs to you. Check Drive and Docs search permissions separately and renew in WeCom when prompted. Credentials stay on this computer.
 
@@ -38,11 +38,13 @@ Both the full packages and incremental updates include the new handbook. Open **
 
 **Open chat.** Leave the key field blank to reuse a saved key. Keep the confirmation tab open. Chat opens in that tab when ready.
 
-**Optional WeCom private chat.** Link your own API bot on the startup page and open desktop chat. Open “反馈与设置” in the installation folder, choose `6`, enter the long-connection Secret locally, then pair by messaging the bot privately. Send `/list` and use `/resume SESSION_ID` to continue a conversation or `/new` to start another. Only text from the paired sender is accepted. The same company sync rules apply. Never send the Secret in chat or share the pairing code. Keep your computer, Agent and connection window running. A bot can connect to one workspace at a time.
+**WeCom private chat (off by default).** Link your own API bot on the startup page and open desktop chat. Open “反馈与设置” in the installation folder, choose `6`, enter the long-connection Secret locally, then send the entire `/pair …` line from the window to your bot in a private message within five minutes. Send `/list` and use `/resume SESSION_ID` to continue a conversation or `/new` to start another. Only text from the paired sender is accepted. The same company sync rules apply. Never send the Secret in chat or share the pairing code. Keep your computer, Agent and connection window running. A bot can connect to one workspace at a time.
 
 For tasks started in the private chat, review the full command before replying with 同意 followed by the code to approve once, or 拒绝 followed by the code to deny. You can select options, type an answer or skip a question. Use the new code shown for each question. Handle credentials, edit reviews and commands you cannot see in full on your computer.
 
-**Automatic updates.** Upgrade versions before 2026.12.22.4 manually once. Starting with 2026.12.22.4, approved, signed-in installations download compatible signed updates in the background at startup. Finish your work and quit the Agent. Updates install at the next launch. Follow manual upgrade instructions for runtime or model configuration changes.
+## Update an existing installation
+
+**Automatic updates.** Upgrade versions before 2026.12.22.4 manually once. Starting with 2026.12.22.4, approved, signed-in installations download compatible signed updates in the background at startup. Finish your work, close the WeCom connection window if open, then quit the Agent. Updates install at the next launch. Reconnect WeCom if you use private chat. Follow manual upgrade instructions for runtime or model configuration changes.
 
 **Manual upgrade.** Finish active work and back up the original folder, including hidden files. Upgrade dedicated work folders only. Open the update prompt, verify the target version, send the prompt, then restart the launcher when finished. GitHub Latest now points to work edition 2026.12.22.6. Extracting a fresh copy does not migrate local conversations or files.
 
@@ -85,7 +87,7 @@ Preserve conversations, knowledge bases, custom skills and settings. Report the 
 
 ## Which folder to reopen
 
-| Installed version | Launcher | Your data |
+| Installed Hermes version | Launcher | Your data |
 | --- | --- | --- |
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
@@ -94,10 +96,23 @@ Allow at least 2 GB of free space. After restarting, check your department and o
 
 ## Department features
 
-- **Project management (PM)** covers project coordination, translation quality evaluation (LQE), style analysis, Buglist validation and daily LQA reporting. Before verifying an existing Buglist attachment, PM checks access to images, video, audio and synchronized playback. Missing evidence goes to review. The standalone gameplay recording review module is not bundled.
-- **Art and Sales** can change the knowledge base endpoint and key under **Settings → Tools & Keys → Embedding**. In-place upgrades and automatic migration preserve both. Supply the corresponding key when changing endpoints.
-- **Resource** supports recruitment screening, invoicing, rate analysis and negotiation history searches.
-- **All departments** share [WeChat Data Export](https://github.com/freanocank/wechat-data-export) and [WeCom Agent](https://github.com/freanocank/wecom-agent).
+| Department | What you can do |
+| --- | --- |
+| Project Management (PM) | Coordinate projects, evaluate translation quality (LQE), analyze style, validate Buglists and sync daily LQA reports |
+| Art | Manage clients, artists and projects, and search the art knowledge base |
+| Resources | Screen candidates, prepare invoices, analyze rates and look up past negotiations |
+| Sales | Manage client records and search the sales knowledge base |
+
+**PM quality checks.** LQE supports spreadsheets, SDLXLIFF 1.2 and XLIFF 2.0. Ask explicitly for iterative revision to a quality target. Before checking existing Buglist attachments, the Agent tests whether the session can read images, play video and audio, and match sound to video. Reports cite relevant frames or audio segments and flag gaps in the evidence. The standalone gameplay recording review module is not bundled.
+
+**Art and Sales knowledge bases.** Change the endpoint and key under **Settings → Tools & Keys → Embedding**. Supply the corresponding key when changing endpoints. In-place upgrades and automatic migration preserve these settings. Extracting a fresh package does not import them.
+
+### Shared features
+
+All four departments use [WeChat Data Export](https://github.com/freanocank/wechat-data-export) and [WeCom Agent](https://github.com/freanocank/wecom-agent) to search local messages, transcribe voice messages and prepare meeting notes.
+
+- **WeChat Moments.** Only posts cached on this computer for the selected account are available. The cache may be incomplete. Filter by author, date or keyword and page through results. The skill CLI supports offline HTML, JSON and TXT exports and incremental archives. Ask explicitly for names of people who liked a post or for comment details.
+- **WeCom meeting notes.** Authorize your own account first. The Agent can summarize a transcript once WeCom has generated it and you have permission to read it. Configure a group bot and explicitly request delivery to share notes with a project group. Hermes Gateway can also save transcripts on a schedule by meeting title.
 
 ## Maintenance and verification
 
