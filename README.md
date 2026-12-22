@@ -6,9 +6,13 @@
 
 先看[部门功能](#部门功能)，再按部门和系统下载下表中的完整包。已有工作目录的同事请先看[原地更新与迁移](#已经能打开-agent想升级)。
 
+<!-- workshop:account -->
+
 **首次登录**　请使用独立工作目录。填写工作邮箱，点「打开对话」，等管理员核实本人、部门和设备号后，重开原启动器。工作版需要审批，员工无需接入码。
 
 **同步范围**　获批后，本安装最近 30 天和新增的用户提问、助手可见回复及使用统计会自动同步到公司服务器。授权管理员可逐条查看，滚动保留 30 天。个人偏好和工作记忆按员工账号与部门加密同步。聊天框内请勿输入密码、私人信息或无权共享的客户资料。
+
+<!-- /workshop:account -->
 
 下载或更新前先连接 VPN。等新版对话页打开后再断开，重启时可能还要从 GitHub 下载运行时和网页文件。
 
@@ -21,6 +25,8 @@
 | 资源 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-resource-darwin-arm64-full.zip) |
 | 销售 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-sales-darwin-arm64-full.zip) |
 
+<!-- workshop:setup -->
+
 1. 把完整包解压到独立目录。如果电脑上有旧版，保留旧目录。单独解压新包不会自动带入旧数据。
 2. Windows 双击 **Start Agent.exe**，Mac 双击 **setup.command**。旧版 Windows 只有 **start_hermes.bat** 时，先用它打开 Agent 并升级。
 3. 浏览器会打开模型确认页。页面默认使用简体中文，并记住上次选择的语言。默认地址为 `https://api.deepseek.com`，模型为 DeepSeek Flash（`deepseek-flash`）。首次使用请在启动页填写 API Key。以后保留密钥栏为空即可沿用已保存的密钥。
@@ -30,7 +36,11 @@
 
 完整包和增量更新均附带新版手册。安装或更新完成后，打开安装目录中的 **使用说明.html**。
 
+<!-- /workshop:setup -->
+
 ## 打开对话、连接企微与回查历史
+
+<!-- workshop:chat -->
 
 **企业微信**　获批后，在启动页点「连接企微」，用本人企业微信扫码确认。已绑定的授权在本机自动复用。若本机已有未绑定的授权，请核对归属后点「使用本机授权」。可分别检查微盘和在线文档的搜索权限，过期后按企微提示续期。凭据保留在本机。
 
@@ -42,13 +52,19 @@
 
 私聊发起的任务需要确认时，请核对完整命令，按提示回复「同意 编号」或「拒绝 编号」，仅对本次操作有效。需要补充信息时，可以选择、填写答案或跳过。每题使用对应的新编号。涉及密码、密钥、编辑差异或命令未完整显示时，请回电脑处理。
 
+<!-- /workshop:chat -->
+
 ## 已经能打开 Agent，想升级
+
+<!-- workshop:updates -->
 
 **自动更新**　早于 2026.12.22.4 的版本请先手动升级一次。从 2026.12.22.4 起，已获批且登录的工作目录会在启动时后台下载兼容的签名更新。完成任务后，先关闭企微连接窗口，再退出 Agent。下次启动时安装更新，使用企微私聊的同事请重新连接。运行环境或模型配置变更仍按通知手动升级。
 
 **手动升级**　完成任务并备份原目录（含隐藏文件）。仅升级工作专用目录。打开「升级提示词」，核对目标版本后发送，完成后重开启动器。默认跟随 GitHub Latest，当前为工作版 2026.12.22.6。单独解压完整包不会自动带入原目录的对话和资料。
 
 **后续技能更新**　四部门均按部门、系统和分组领取签名技能。工作时下载，完整重启时安装。程序、脚本和依赖仍随程序发布更新。
+
+<!-- /workshop:updates -->
 
 <details>
 <summary>管理员在旧安装根目录升级到 2026.12.22.6 的命令</summary>
@@ -96,6 +112,8 @@
 
 ## 部门功能
 
+<!-- workshop:features -->
+
 | 部门 | 主要用途 |
 | --- | --- |
 | 项目管理（PM） | 项目协作、译文质量评估（LQE）、风格归纳、Buglist 校验和 LQA 日报同步 |
@@ -113,6 +131,8 @@
 
 - **微信朋友圈**　只能查询所选账号在本机缓存的内容，记录可能不完整。可按作者、日期或关键词筛选并分页查看。技能命令行支持导出离线 HTML、JSON、TXT 和增量归档。需要点赞人或评论详情时请明确说明。
 - **企微会议纪要**　先用本人账号授权。企微已生成逐字稿且你有读取权限时，可以整理会议纪要。配置项目群机器人后，可按明确要求把纪要发到指定群。还可以通过 Hermes Gateway 按会议标题定时保存逐字稿。
+
+<!-- /workshop:features -->
 
 ## 维护与验收
 
