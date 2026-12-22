@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.22.6](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.6) · Hermes Agent 1.0.7 · Python 3.14 · [Four-department build](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51006759713)
+[Work edition 2026.12.22.8](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.8) · Hermes Agent 1.0.7 · Python 3.14 · [Four-department build](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51044757506)
 
 Check the [department features](#department-features), then choose your department and platform below. For an existing work folder, see [updating in place](#update-an-existing-installation).
 
@@ -10,24 +10,28 @@ Check the [department features](#department-features), then choose your departme
 
 **First sign-in.** Use a separate folder for work. Enter your work email and select **Open chat**. An administrator verifies your identity, department and device ID. Reopen the same launcher after approval. No enrollment code is needed.
 
-**What syncs.** After approval, this installation automatically syncs the past 30 days of user messages, visible assistant replies and usage statistics to the company server. New messages sync as you work. Authorized administrators can read individual conversations for 30 days. Preferences and work memory sync in encrypted form by employee account and department. Keep passwords, personal information and unauthorized client material out of chat.
+**What syncs.** After approval, this installation automatically syncs user messages, visible assistant replies and usage statistics to the company server. It includes the past 30 days and continues syncing as you work. Authorized administrators can read individual exchanges.
+
+**Titles and activity analysis.** The company server filters common sensitive information from opening and recent excerpts of synced conversations, then sends the excerpts to DeepSeek for short titles. For unclassified replies, it also sends the filtered request and preceding context from the same conversation to DeepSeek to identify the type of work. Filters can miss names or business details.
+
+**Retention.** The company retains conversations, statistics, feedback, approvals, audit records and all versions of work memory and personal preferences indefinitely. Memory and preferences sync in encrypted form by employee account and department. Encrypted backups, including manual copies in the company’s private GitHub repository, are also retained indefinitely. Keep secrets, personal information and unauthorized client material out of chat.
 
 <!-- /workshop:account -->
 
-Connect to the VPN before downloading or updating. Stay connected until the new chat page opens. The launcher may still need runtime and web files from GitHub after a restart.
+Stay online during downloads and updates. If you cannot reach GitHub, ask an administrator for a full package of the same version.
 
 ## Install for the first time or replace a broken installation
 
 | Department | Windows x64 | Apple silicon Mac |
 | --- | --- | --- |
-| Project Management (PM) | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-pm-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-pm-darwin-arm64-full.zip) |
-| Art | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-art-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-art-darwin-arm64-full.zip) |
-| Resources | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-resource-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-resource-darwin-arm64-full.zip) |
-| Sales | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-sales-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.6/workshop-sales-darwin-arm64-full.zip) |
+| Project Management (PM) | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.8/workshop-pm-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.8/workshop-pm-darwin-arm64-full.zip) |
+| Art | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.8/workshop-art-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.8/workshop-art-darwin-arm64-full.zip) |
+| Resources | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.8/workshop-resource-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.8/workshop-resource-darwin-arm64-full.zip) |
+| Sales | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.8/workshop-sales-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.8/workshop-sales-darwin-arm64-full.zip) |
 
 <!-- workshop:setup -->
 
-1. Extract the entire archive into a separate folder. Keep the old folder if you have one. Extracting a new package alone will not migrate existing data.
+1. Use Windows x64 or an Apple silicon Mac running macOS 14 or later. Extract the entire archive into a separate folder. Keep the old folder if you have one. Extracting a new package alone will not migrate existing data.
 2. Open **Start Agent.exe** on Windows or **setup.command** on Mac. If your older Windows package only has **start_hermes.bat**, use that launcher to open the Agent and update it.
 3. The model setup page opens in your browser. It starts in Simplified Chinese and remembers your language selection. The default endpoint is `https://api.deepseek.com` and the default model is DeepSeek Flash (`deepseek-flash`). Enter your API key on first use. On later launches, leave the key field blank to reuse the saved key.
 4. In the work edition, enter your work email and select **Open chat**. After administrator approval, reopen the launcher in the same folder. Share only the details needed for verification, such as your work email and device ID. If the OS blocks the launcher, contact IT and leave system protections in place.
@@ -46,6 +50,8 @@ Both the full packages and incremental updates include the new handbook. Open **
 
 **Look up past work.** On the original computer, sign in with the same account. Personal searches cover only your own personal sessions. For projects, start a new chat with `@project:project-id` and ask for the original text, date and message ID. Access is verified online. Older entries with uncertain ownership and history on another computer may be unavailable. [Download the installation and user guides](https://github.com/Langlobal/langlobal-agents-workshop-update/raw/refs/heads/main/docs/Langlobal-Agent-Guide.zip)
 
+**Daily management report.** If your account and computer have separate permission for this report, start a new private chat on that computer and ask in Chinese, “昨天大家用助手做了什么？” The report summarizes usage by department for the previous day in Beijing time. Ask follow-up questions in the same chat.
+
 **Open chat.** Leave the key field blank to reuse a saved key. Keep the confirmation tab open. Chat opens in that tab when ready.
 
 **WeCom private chat (off by default).** Link your own API bot on the startup page and open desktop chat. Open “反馈与设置” in the installation folder, choose `6`, enter the long-connection Secret locally, then send the entire `/pair …` line from the window to your bot in a private message within 5 minutes. Send `/list` and use `/resume SESSION_ID` to continue a conversation or `/new` to start another. Only text from the paired sender is accepted. The same company sync rules apply. Never send the Secret in chat or share the pairing code. Keep your computer, Agent and connection window running. A bot can connect to one workspace at a time.
@@ -60,38 +66,40 @@ For tasks started in the private chat, review the full command before replying w
 
 **Automatic updates.** Upgrade versions before 2026.12.22.4 manually once. Starting with 2026.12.22.4, approved, signed-in installations download compatible signed updates in the background at startup. Finish your work, close the WeCom connection window if open, then quit the Agent. Updates install at the next launch. Reconnect WeCom if you use private chat. Follow manual upgrade instructions for runtime or model configuration changes.
 
-**Manual upgrade.** Finish active work and back up the original folder, including hidden files. Upgrade dedicated work folders only. Open the update prompt, verify the target version, send the prompt, then restart the launcher when finished. GitHub Latest now points to work edition 2026.12.22.6. Extracting a fresh copy does not migrate local conversations or files.
+**Download sources.** Initial installation and upgrades from earlier versions may require access to GitHub. Once installed, this version checks the company server first for manifests and small files. Large files use a linked WeDrive account first. The company server also works without WeDrive. The window shows progress and retries. If verification fails, stop and contact an administrator.
 
-**Skill updates.** All four departments receive signed updates by department, platform and rollout group. Downloads can run in the background. Changes take effect at the next full restart. Application releases handle scripts and dependencies.
+**Manual upgrade.** Finish active tasks and back up the entire folder, including hidden files. Upgrade dedicated work folders only. Open **Manual update prompt** (**Update prompt** on older versions), verify the department and target release, send the prompt, then reopen the launcher when the update finishes. GitHub Latest now points to work edition 2026.12.22.8. Extracting a fresh copy does not migrate local conversations or files.
+
+**Skill updates.** The company uses one switch for skill updates. Each installation receives updates for its department and platform. When enabled, updates install at the first approved launch or a later full restart. During active work the Agent only checks and downloads. If local edits conflict, the original files are preserved. Contact your administrator for help. Scripts and dependencies ship with program updates.
 
 <!-- /workshop:updates -->
 
 <details>
-<summary>Administrator commands to upgrade an existing installation to 2026.12.22.6</summary>
+<summary>Administrator commands to upgrade an existing installation to 2026.12.22.8</summary>
 
 For versions that already include the updater. Exit the application, back up the full folder and verify the department and target. Run the pair for your platform from the old installation directory. The first line checks the update and the second applies it.
 
 **Apple silicon Mac**
 
 ```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.6 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.6
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.8 --check
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.8
 ```
 
 **Windows x64 · PowerShell**
 
 ```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.6 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.6
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.8 --check
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.8
 ```
 
 </details>
 
-Finish active tasks, choose **New chat**, then **Insert full prompt**. You can also open **Update prompt** from the sidebar and select **Insert into chat**. Review the message before sending it.
+Finish active tasks, choose **New chat**, then **Insert full prompt**. You can also open **Manual update prompt** (**Update prompt** on earlier versions) from the sidebar and select **Insert into chat**. Review the message before sending it.
 
 ![Update controls and High reasoning effort next to the model](docs/chat-en.png)
 
-**If the update controls are missing**, send the following message to your current Agent. The updater selects files for your department and platform from the [latest stable release](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/latest) and verifies their SHA-256 checksums.
+**If the update controls are missing**, send the following message to your current Agent. This older upgrade route first downloads the updater from the [latest GitHub release](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/latest). Stay online and check the department and platform before proceeding.
 
 ```text
 Update this Langlobal Agent to the latest public release.
@@ -108,7 +116,7 @@ Preserve conversations, knowledge bases, custom skills and settings. Report the 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.22.6`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.22.8`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
 
 ## Department features
 
@@ -117,18 +125,21 @@ Allow at least 2 GB of free space. After restarting, check your department and o
 | Department | What you can do |
 | --- | --- |
 | Project Management (PM) | Coordinate projects, evaluate translation quality (LQE), analyze style, validate Buglists and sync daily LQA reports |
-| Art | Manage clients, artists and projects, and search the art knowledge base |
-| Resources | Screen candidates, prepare invoices, analyze rates and look up past negotiations |
-| Sales | Manage client records and search the sales knowledge base |
+| Art | Manage clients, artists and projects, and check delivery records in work history |
+| Resources | Look up translator profiles, experience, rates and availability, screen résumés and process invoices |
+| Sales | Check client records, review follow-ups and draft quotes and proposals |
 
 **PM quality checks.** LQE supports spreadsheets, SDLXLIFF 1.2 and XLIFF 2.0. Ask explicitly for iterative revision to a quality target. Before checking existing Buglist attachments, the Agent tests whether the session can read images, play video and audio, and match sound to video. Reports cite relevant frames or audio segments and flag gaps in the evidence. The standalone gameplay recording review module is not bundled.
 
-**Art and Sales knowledge bases.** Change the endpoint and key under **Settings → Tools & Keys → Embedding**. Supply the corresponding key when changing endpoints. In-place upgrades and automatic migration preserve these settings. Extracting a fresh package does not import them.
+**Resources.** Ask an administrator to connect the company translator directory. Use it as the source of record for profiles, rates and availability. Existing résumé caches stay on this computer. You can also request a separate review of specific spreadsheets or résumés.
+
+**Art and Sales.** Look up information in work history, trackers and authorized files. No embedding service is required. Legacy knowledge bases stay in the original folder. Their contents do not transfer automatically into work history.
 
 ### Shared features
 
 All four departments use [WeChat Data Export](https://github.com/freanocank/wechat-data-export) and [WeCom Agent](https://github.com/freanocank/wecom-agent) to search local messages, transcribe voice messages and prepare meeting notes.
 
+- **WeCom secretary.** Ask the Agent to list tasks and delivery risks from today’s project chats, turn daily Markdown reports into an acceptance checklist or organize weekly goals. Check the account and permissions first. Email and scheduling are off by default.
 - **WeChat Moments.** Only posts cached on this computer for the selected account are available. The cache may be incomplete. Filter by author, date or keyword and page through results. The skill CLI supports offline HTML, JSON and TXT exports and incremental archives. Ask explicitly for names of people who liked a post or for comment details.
 - **WeCom meeting notes.** Authorize your own account first. The Agent can summarize a transcript once WeCom has generated it and you have permission to read it. Configure a group bot and explicitly request delivery to share notes with a project group. Hermes Gateway can also save transcripts on a schedule by meeting title.
 
@@ -136,7 +147,7 @@ All four departments use [WeChat Data Export](https://github.com/freanocank/wech
 
 ## Maintenance and verification
 
-The [updater](workshop_update.py) follows Latest by default. Use `--release <tag>` to test a specific version. The [four-department workflow](.github/workflows/verify-installers.yml) checks fresh installs, upgrades, default reasoning effort and saved preferences on Windows x64 and Apple silicon Macs. It uses synthetic configuration and does not test live model responses. The [Windows PM workflow](.github/workflows/windows-upgrade.yml) also checks attachment test assets and the launcher.
+The [updater](workshop_update.py) follows the company’s signed stable release by default. Use `--release <tag>` to test a specific version. The [four-department workflow](.github/workflows/verify-installers.yml) checks fresh installs, upgrades, default reasoning effort and saved preferences on Windows x64 and Apple silicon Macs. It uses synthetic configuration and does not test live model responses. The [Windows PM workflow](.github/workflows/windows-upgrade.yml) also checks attachment test assets and the launcher.
 
 Thanks to [@thomascatlee](https://github.com/freanocank/wechat-data-export/pull/22) for the large WeChat database fix on Windows and [@wdfk-prog](https://github.com/freanocank/wecom-agent/pull/4) for improving WeCom image exports from forwarded threads.
 
