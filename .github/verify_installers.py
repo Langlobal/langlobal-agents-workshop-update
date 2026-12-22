@@ -21,7 +21,7 @@ assert windows or platform.machine() == "arm64"
 target = "win32-x64" if windows else "darwin-arm64"
 key = role + "/" + target
 package = f"workshop-{role}-{target}-full.zip"
-old_tag = "workshop-2026.12.21.1" if role == "pm" else "workshop-2026.11.27.1"
+old_tag = "workshop-2026.12.22.6"
 origin = "https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/"
 
 

@@ -45,7 +45,7 @@ jobs:
               for platform in win32-x64 darwin-arm64; do
                 file="workshop-$role-$platform-full.zip"
                 if [[ ! -f "base/$file" ]]; then
-                  version=$(jq -er --arg key "$role/$platform" '.full_base_releases[$key] // "workshop-2026.11.27.1"' base/workshop-update.json)
+                  version=$(jq -er --arg key "$role/$platform" '.full_base_releases[$key] // "workshop-2026.12.22.6"' base/workshop-update.json)
                   [[ "$version" =~ ^workshop-[0-9.]+$ ]]
                   dir="fallback/$role-$platform"
                   gh release download "$version" -p "$file" -p SHA256SUMS -D "$dir"
