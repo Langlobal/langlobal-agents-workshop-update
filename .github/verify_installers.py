@@ -135,7 +135,46 @@ def test(root, bootstrap, manifest, upgrade):
     command = [python, "-B", bootstrap, "--root", root, "--release", tag]
     if upgrade:
         run(*command, "--check")
-        run(*command)
+        # Exercise the documented upgrade prompt. Old releases have their own
+        # signed update path and predate the current launcher's rollback index.
+        receipt = root / ".pa/device.json"
+        receipt.parent.mkdir(exist_ok=True)
+        assert not receipt.exists()
+        receipt.write_text(json.dumps({"account":"fixture","role":role,
+                                       "platform":target,"token":"fixture"}))
+        stage = """
+from pathlib import Path
+import hashlib, json, os, runpy, shutil, sys, tempfile, time
+base=Path.cwd()
+up=runpy.run_path(str(base/"scripts/workshop_update.py"))
+objects=Path(sys.argv[1])
+m=json.loads((objects/"workshop-update.json").read_bytes())
+up["verify_program"](m)
+assert m["release"]==sys.argv[2] and up["auto_enabled"](base)
+cache=base/up["AUTO"]
+cache.mkdir(exist_ok=True)
+with up["update_lock"](cache, background=True):
+    plan=up["program_plan"](base,m)
+    assert plan
+    with tempfile.TemporaryDirectory(dir=cache) as tmp:
+        for name, entry in plan.items():
+            src=objects/name
+            tmpfile=Path(tmp)/name
+            shutil.copyfile(src,tmpfile)
+            assert tmpfile.stat().st_size==entry["size"]
+            with tmpfile.open("rb") as f:
+                assert hashlib.file_digest(f,"sha256").hexdigest()==entry["sha256"]
+        assert up["program_plan"](base,m)==plan
+        for name,entry in plan.items():
+            os.replace(Path(tmp)/name, cache/(entry["sha256"]+".zip"))
+        up["save_json"](cache/"ready.json",dict(fetched=time.time(),manifest=m))
+"""
+        run(python, "-I", "-B", "-c", stage, objects, tag)
+        applied = subprocess.run([python,"-I","-B","scripts/workshop_update.py",
+                                  "--root",root,"--auto-start"],cwd=root,env=env,timeout=300)
+        assert applied.returncode==10, ("Expected restart",applied.returncode)
+        assert json.loads(receipt.read_bytes())["token"]=="fixture"
+        receipt.unlink()
     saved = (data / "config.yaml").read_bytes()
     check_setup(root, python, env)
     assert (data / "config.yaml").read_bytes() == saved
@@ -177,6 +216,8 @@ with tempfile.TemporaryDirectory() as scratch:
         fresh = unpack(tag, work / "fresh", checks)
         test(fresh, bootstrap, manifest, False)
         old = unpack(old_tag, work / "old", sums(old_tag))
+        objects = work / "incremental"
+        shutil.copyfile(work / (tag+"-workshop-update.json"),objects / "workshop-update.json")
         test(old, bootstrap, manifest, True)
         for name in ("setup_config.py", "使用说明.html", "scripts/workshop_update.py"):
             assert (old / name).read_bytes() == (fresh / name).read_bytes()
