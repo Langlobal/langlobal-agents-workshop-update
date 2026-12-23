@@ -49,11 +49,21 @@ def unpack(version, path, checks):
         output.mkdir()
         prior = "workshop-2026.12.22.10"
         fetch(prior, package, sums(prior)).rename(base/package)
-        target_assets = manifest["targets"][key]
+        # Reproduce the retained WeDrive build from checksummed deltas, then
+        # exercise its first mandatory upgrade against the signed candidate.
+        retained = manifest["full_base_releases"][key]
+        previous = checks if retained == tag else sums(retained)
+        source = manifest if retained == tag else json.loads(fetch(retained, "workshop-update.json", previous).read_bytes())
+        assert source["release"] == source["full_base_releases"][key] == retained
+        target_assets = source["targets"][key]
         for name in (target_assets["launcher"],target_assets["skills"],manifest["runtime_upgrade"]["webapp"]):
-            assert checks[name] == manifest["assets"][name]["sha256"]
-            fetch(tag,name,checks).rename(output/name)
-        repack(base, output, key, manifest)
+            assert previous[name] == source["assets"][name]["sha256"]
+            fetch(retained,name,previous).rename(output/name)
+        repack(base, output, key, source)
+        if retained != tag:
+            for name in (manifest["targets"][key]["launcher"],manifest["runtime_upgrade"]["webapp"]):
+                assert checks[name] == manifest["assets"][name]["sha256"]
+                fetch(tag,name,checks).replace(output/name)
         archive = output/package
     else:
         archive = fetch(version, package, checks)
@@ -133,6 +143,24 @@ def test(root, bootstrap, manifest, upgrade):
         (data / name).write_bytes(content)
     (data / "config.yaml").write_text(json.dumps(config), encoding="utf-8")
     command = [python, "-B", bootstrap, "--root", root, "--release", tag]
+    if not upgrade and manifest["full_base_releases"][key] != tag:
+        first = """
+import json,runpy,sys,shutil
+from pathlib import Path
+root=Path.cwd()
+up=runpy.run_path(str(root/"scripts/workshop_update.py"))
+objects=Path(sys.argv[1])
+m=json.loads((objects/"workshop-update.json").read_bytes())
+assert json.loads((root/".workshop-release.json").read_bytes())["release"]==m["full_base_releases"][sys.argv[2]]
+up["verify_program"](m)
+def fixture_download(origin,name,receipt,path,**kwargs):
+    assert origin=="fixture"
+    shutil.copyfile(objects/name,path)
+    assert up["file_hash"](path)==receipt["sha256"] and path.stat().st_size==receipt["size"]
+up["required_start"].__globals__.update(latest_program=lambda root:(m,"fixture"),download_asset=fixture_download)
+assert up["auto_start"](root)==10
+"""
+        run(runtime / "python/python.exe" if windows else python, "-I", "-B", "-c", first, objects, key)
     if upgrade:
         run(*command, "--check")
         # Exercise the documented upgrade prompt. Old releases have their own
@@ -215,14 +243,17 @@ with tempfile.TemporaryDirectory() as scratch:
         os.chdir(work)
         checks = sums(tag)
         manifest = json.loads(fetch(tag, "workshop-update.json", checks).read_text())
-        assert manifest["release"] == manifest["full_base_releases"][key] == tag
+        assert manifest["release"] == tag
+        retained = manifest["full_base_releases"][key]
+        assert re.fullmatch(r"workshop-[0-9]{4}\.[0-9]{2}\.[0-9]{2}\.[0-9]+", retained)
+        assert tuple(map(int,retained[9:].split("."))) <= tuple(map(int,tag[9:].split(".")))
         assert not any(n.endswith("-full.zip") for n in checks)
         bootstrap = fetch(tag, "workshop_update_runtime.py", checks)
         fresh = unpack(tag, work / "fresh", checks)
-        test(fresh, bootstrap, manifest, False)
-        old = unpack(old_tag, work / "old", sums(old_tag))
         objects = work / "incremental"
         shutil.copyfile(work / (tag+"-workshop-update.json"),objects / "workshop-update.json")
+        test(fresh, bootstrap, manifest, False)
+        old = unpack(old_tag, work / "old", sums(old_tag))
         test(old, bootstrap, manifest, True)
         for name in ("setup_config.py", "使用说明.html", "scripts/workshop_update.py"):
             assert (old / name).read_bytes() == (fresh / name).read_bytes()

@@ -36,6 +36,8 @@ jobs:
             any(.statuses[]; .context == "workshop/readmes" and .state == "success" and
                 .description == $description and (now - (.created_at | fromdateiso8601)) < 3600)
           ' || { echo "::error::Missing or stale README check for $TAG on main. Rerun the release preflight and retry."; exit 1; }
+          gh release download "$TAG" --pattern workshop-update.json
+          jq -e --arg tag "$TAG" '.release==$tag and (.full_base_releases|length)==8' workshop-update.json >/dev/null
           for file in README.md README_EN.md; do
             gh api "repos/$GH_REPO/contents/$file?ref=$head" -H 'Accept: application/vnd.github.raw+json' > "$file"
             grep -Fq "https://github.com/$GH_REPO/releases/tag/$TAG)" "$file"
@@ -43,7 +45,10 @@ jobs:
             grep -Fq "AI开发相关资料/AI Agent/微盘完整包" "$file"
             for role in PM 美术 资源 销售; do
               for os in Windows Mac; do
-                grep -Fq "$role-$os-${TAG#workshop-}.zip" "$file"
+                case "$role" in PM) dept=pm;; 美术) dept=art;; 资源) dept=resource;; 销售) dept=sales;; esac
+                case "$os" in Windows) system=win32-x64;; Mac) system=darwin-arm64;; esac
+                base=$(jq -er --arg k "$dept/$system" '.full_base_releases[$k]' workshop-update.json)
+                grep -Fq "$role-$os-${base#workshop-}.zip" "$file"
               done
             done
           done
