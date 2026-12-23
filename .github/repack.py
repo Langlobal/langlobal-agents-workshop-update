@@ -1,4 +1,4 @@
-"""Assemble public installers using only published bases and verified update files."""
+"""Reconstruct a disposable test installation from the historical base and verified deltas."""
 import base64
 from concurrent.futures import ProcessPoolExecutor
 from copy import copy
@@ -149,30 +149,3 @@ def repack(base, output, key, manifest):
         assert b'agent["reasoning_effort"] = "high"' in result.read(prefix + "setup_config.py")
         assert not any("/modules/game-media-lqa/" in n for n in result.namelist())
     print(package, digest(output / package), flush=True)
-
-
-if __name__ == "__main__":
-    base, output = Path("base"), Path("assets")
-    manifest = json.loads((output / MANIFEST).read_text())
-    old = json.loads((base / MANIFEST).read_text())
-    assert old["runtime_upgrade"] == manifest["runtime_upgrade"] and old["targets"] == manifest["targets"]
-    if os.getenv("REBUILD_TAG"):
-        assert old == manifest
-        retag(base, output, manifest, os.environ["REBUILD_TAG"])
-    allowed = {manifest["runtime_upgrade"]["webapp"], *(row["launcher"] for row in manifest["targets"].values())}
-    assert set(old["assets"]) == set(manifest["assets"])
-    for name, receipt in manifest["assets"].items():
-        assert name in allowed or old["assets"][name] == receipt
-        assert digest(output / name) == receipt["sha256"] and (output / name).stat().st_size == receipt["size"]
-    if os.getenv("FULL", "true") == "true":
-        assert set(manifest["full_base_releases"]) == set(manifest["targets"])
-        assert set(manifest["full_base_releases"].values()) == {manifest["release"]}
-        with ProcessPoolExecutor(max_workers=2) as pool:
-            jobs = [pool.submit(repack, base, output, key, manifest) for key in sorted(manifest["targets"])]
-            for job in jobs:
-                job.result()
-    else:
-        assert old.get("full_base_releases") == manifest.get("full_base_releases")
-    (output / "SHA256SUMS").write_text("".join(
-        f"{digest(path)}  {path.name}\n" for path in sorted(output.iterdir()) if path.name != "SHA256SUMS"
-    ))

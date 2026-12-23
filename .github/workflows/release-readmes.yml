@@ -39,6 +39,12 @@ jobs:
           for file in README.md README_EN.md; do
             gh api "repos/$GH_REPO/contents/$file?ref=$head" -H 'Accept: application/vnd.github.raw+json' > "$file"
             grep -Fq "https://github.com/$GH_REPO/releases/tag/$TAG)" "$file"
-            test "$(grep -o -- '-full.zip)' "$file" | wc -l)" -eq 8
+            if grep -Fq -- '-full.zip' "$file"; then exit 1; fi
+            grep -Fq "AI开发相关资料/AI Agent/微盘完整包" "$file"
+            for role in PM 美术 资源 销售; do
+              for os in Windows Mac; do
+                grep -Fq "$role-$os-${TAG#workshop-}.zip" "$file"
+              done
+            done
           done
           echo "Verified both guides and the release preflight for $TAG at $head." >> "$GITHUB_STEP_SUMMARY"

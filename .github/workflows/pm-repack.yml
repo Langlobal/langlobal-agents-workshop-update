@@ -1,119 +1,57 @@
-name: Assemble Workshop updates and full installers in a draft
+name: Prepare Workshop incremental release
 on:
   workflow_dispatch:
     inputs:
-      full:
-        description: Build all eight full installers from verified department bases
-        type: boolean
-        default: false
       draft:
-        description: Numeric release ID of a draft. Leave assets empty to rebuild from Latest.
+        description: Numeric ID of the incremental release draft
         required: true
         type: string
       manifest:
-        description: Manifest SHA-256 of the draft, or of Latest for an empty draft
+        description: SHA-256 of the approved company release manifest
         required: true
         type: string
-
 permissions:
   contents: write
-
 jobs:
   repack:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       DRAFT: ${{ inputs.draft }}
       MANIFEST: ${{ inputs.manifest }}
     steps:
-      - name: Verify release inputs and stage previous artifacts
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pin the signed manifest and verify incremental assets
         shell: bash
         run: |
           set -euo pipefail
           [[ "$DRAFT" =~ ^[0-9]+$ && "$MANIFEST" =~ ^[0-9a-f]{64}$ ]]
           gh api "repos/$GH_REPO/releases/$DRAFT" > draft.json
-          jq -e '.draft and (.tag_name | test("^workshop-[0-9.]+$"))' draft.json
-          gh api "repos/$GH_REPO/contents/.github/repack.py?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > repack.py
-          mkdir base assets
-          gh release download --pattern '*' -D base
-          (cd base && sha256sum --check SHA256SUMS)
-          if [[ "${{ inputs.full }}" == true ]]; then
-            for role in art resource sales pm; do
-              for platform in win32-x64 darwin-arm64; do
-                file="workshop-$role-$platform-full.zip"
-                if [[ ! -f "base/$file" ]]; then
-                  version=$(jq -er --arg key "$role/$platform" '.full_base_releases[$key] // "workshop-2026.12.22.6"' base/workshop-update.json)
-                  [[ "$version" =~ ^workshop-[0-9.]+$ ]]
-                  dir="fallback/$role-$platform"
-                  gh release download "$version" -p "$file" -p SHA256SUMS -D "$dir"
-                  (cd "$dir" && awk -v f="$file" '$2 == f {print}' SHA256SUMS | sha256sum --check)
-                  mv "$dir/$file" base/
-                fi
-              done
-            done
-          fi
-          for file in base/*; do
-            [[ "$file" == *-full.zip || "$file" == */SHA256SUMS ]] || cp "$file" assets/
-          done
-          # Latest may be delta-only. Recover omitted dependencies from its
-          # signed full base, then check each blob against Latest before use.
-          while read -r file sha; do
-            [[ "$file" =~ ^[a-zA-Z0-9._-]+\.zip$ && "$sha" =~ ^[a-f0-9]{64}$ ]]
-            if [[ ! -f "assets/$file" ]]; then
-              base_tag=$(jq -er '.full_base_releases | [.[]] | unique | select(length == 1) | first' base/workshop-update.json)
-              [[ "$base_tag" =~ ^workshop-[0-9.]+$ ]]
-              gh release download "$base_tag" -p "$file" -D assets
-              echo "$sha  assets/$file" | sha256sum --check
-            fi
-          done < <(jq -r '.assets | to_entries[] | [.key, .value.sha256] | @tsv' base/workshop-update.json)
-          # Pin both public bootstrap scripts to the same reviewed workflow commit.
-          for file in workshop_update.py workshop_update_runtime.py; do
-            gh api "repos/$GH_REPO/contents/$file?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "assets/$file"
-            python3 -c 'import sys; compile(open(sys.argv[1], "rb").read(), sys.argv[1], "exec")' "assets/$file"
-          done
-          while read -r name id; do
-            [[ "$name" =~ ^(workshop-update\.json|hermes-webapp-[0-9]+\.zip|workshop-(pm|sales|resource|art)-(win32-x64|darwin-arm64)\.zip)$ ]]
-            gh api "repos/$GH_REPO/releases/assets/$id" -H 'Accept: application/octet-stream' > "assets/$name"
-          done < <(jq -r '.assets[] | [.name, .id] | @tsv' draft.json)
+          tag=$(jq -er 'select(.draft) | .tag_name' draft.json)
+          [[ "$tag" =~ ^workshop-[0-9.]+$ ]]
+          mkdir assets
+          curl --proto '=https' -fsS --max-time 45 --retry 3 --max-filesize 2000000 \
+            "https://www.langlobal-tech.com/pa/workshop/$tag/workshop-update.json" -o assets/workshop-update.json
           echo "$MANIFEST  assets/workshop-update.json" | sha256sum --check
-          if jq -e '.assets | length == 0' draft.json; then
-            [[ "${{ inputs.full }}" == true ]]
-            echo "REBUILD_TAG=$(jq -r .tag_name draft.json)" >> "$GITHUB_ENV"
-          else
-            test "$(jq -r .tag_name draft.json)" = "$(jq -r .release assets/workshop-update.json)"
-            # Only backfill missing program files. The dispatch input above
-            # pins the exact manifest. No downloaded code runs on the builder.
-            while read -r file sha size; do
-              [[ "$file" =~ ^(hermes-webapp-[0-9]+|workshop-(pm|sales|resource|art)-(win32-x64|darwin-arm64))\.zip$ ]] || continue
-              [[ "$sha" =~ ^[0-9a-f]{64}$ && "$size" =~ ^[1-9][0-9]{0,8}$ && "$size" -le 134217728 ]]
-              if jq -e --arg f "$file" '.assets[] | select(.name == $f)' draft.json >/dev/null; then
-                echo "$sha  assets/$file" | sha256sum --check
-              elif [[ ! -f "assets/$file" || "$(sha256sum "assets/$file" | cut -d' ' -f1)" != "$sha" ]]; then
-                echo "Checking the company mirror for $file"
-                curl --proto '=https' -fsS --max-filesize "$size" --retry 3 --retry-all-errors \
-                  --connect-timeout 15 --max-time 480 -o "assets/$file" \
-                  "https://www.langlobal-tech.com/pa/workshop/objects/$sha.zip"
-                echo "$sha  assets/$file" | sha256sum --check
-              fi
-            done < <(jq -r '.assets | to_entries[] | [.key, .value.sha256, .value.size] | @tsv' assets/workshop-update.json)
-          fi
-      - name: Assemble packages without executing any downloaded package
-        env:
-          FULL: ${{ inputs.full }}
-        run: python3 repack.py
-      - name: Append missing files to the draft only
+          cp workshop_update.py workshop_update_runtime.py assets/
+          mkdir base
+          python3 .github/incremental.py
+      - name: Upload incremental files only
         shell: bash
         run: |
           set -euo pipefail
           tag=$(jq -r .tag_name draft.json)
-          gh api "repos/$GH_REPO/releases/$DRAFT" | jq -e --arg tag "$tag" '.draft and .tag_name == $tag'
+          gh api "repos/$GH_REPO/releases/$DRAFT" | jq -e --arg tag "$tag" '.draft and .tag_name==$tag and all(.assets[]; .name|endswith("-full.zip")|not)'
           files=()
           for f in assets/*; do
+            [[ "$f" != *-full.zip ]]
             if ! jq -e --arg name "${f##*/}" '.assets[] | select(.name == $name)' draft.json >/dev/null; then
               files+=("$f")
             fi
           done
-          gh release upload "$tag" "${files[@]}"
+          if (( ${#files[@]} )); then gh release upload "$tag" "${files[@]}"; fi

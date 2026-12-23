@@ -1,4 +1,5 @@
 """Test published department packages with synthetic profiles on native runners."""
+from repack import repack
 import hashlib
 from http.client import HTTPConnection
 import json
@@ -40,7 +41,22 @@ def sums(version):
 
 
 def unpack(version, path, checks):
-    archive = fetch(version, package, checks)
+    if version == tag:
+        # Construct a disposable fresh profile only on this native runner.
+        # Full installers are never attached to a release or CI artifact.
+        base, output = Path("baseline"), Path("incremental")
+        base.mkdir()
+        output.mkdir()
+        prior = "workshop-2026.12.22.10"
+        fetch(prior, package, sums(prior)).rename(base/package)
+        target_assets = manifest["targets"][key]
+        for name in (target_assets["launcher"],target_assets["skills"],manifest["runtime_upgrade"]["webapp"]):
+            assert checks[name] == manifest["assets"][name]["sha256"]
+            fetch(tag,name,checks).rename(output/name)
+        repack(base, output, key, manifest)
+        archive = output/package
+    else:
+        archive = fetch(version, package, checks)
     if windows:
         with zipfile.ZipFile(archive) as z:
             z.extractall(path)
@@ -156,7 +172,8 @@ with tempfile.TemporaryDirectory() as scratch:
         checks = sums(tag)
         manifest = json.loads(fetch(tag, "workshop-update.json", checks).read_text())
         assert manifest["release"] == manifest["full_base_releases"][key] == tag
-        bootstrap = fetch(tag, "workshop_update.py", checks)
+        assert not any(n.endswith("-full.zip") for n in checks)
+        bootstrap = fetch(tag, "workshop_update_runtime.py", checks)
         fresh = unpack(tag, work / "fresh", checks)
         test(fresh, bootstrap, manifest, False)
         old = unpack(old_tag, work / "old", sums(old_tag))
