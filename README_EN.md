@@ -32,18 +32,18 @@ The estimates also take into account later messages describing how results were 
 
 <!-- /workshop:account -->
 
-## Install for the first time or replace a broken installation
+## Installation and upgrades
 
-**First installation.** Full installers are available only on WeCom WeDrive. Open `AI开发相关资料/AI Agent/微盘完整包` and download the file for your department and platform below. Contact an administrator if the file is missing or you lack access. GitHub hosts only source code and incremental updates. The first launch installs the current update.
+**First installation.** Open `AI开发相关资料/AI Agent/微盘完整包` in WeCom WeDrive. Choose your department and platform below and extract the entire ZIP into a separate folder. GitHub hosts only source code and incremental updates.
 
 | Department | Windows x64 | Apple silicon Mac |
 | --- | --- | --- |
-| Project Management (PM) | `PM-Windows-2026.12.23.9.zip` | `PM-Mac-2026.12.23.9.zip` |
-| Art | `美术-Windows-2026.12.23.9.zip` | `美术-Mac-2026.12.23.9.zip` |
-| Resources | `资源-Windows-2026.12.23.9.zip` | `资源-Mac-2026.12.23.9.zip` |
-| Sales | `销售-Windows-2026.12.23.9.zip` | `销售-Mac-2026.12.23.9.zip` |
+| Project Management (PM) | `PM-Windows-2026.12.23.13.zip` | `PM-Mac-2026.12.23.13.zip` |
+| Art | `美术-Windows-2026.12.23.13.zip` | `美术-Mac-2026.12.23.13.zip` |
+| Resources | `资源-Windows-2026.12.23.13.zip` | `资源-Mac-2026.12.23.13.zip` |
+| Sales | `销售-Windows-2026.12.23.13.zip` | `销售-Mac-2026.12.23.13.zip` |
 
-**Existing installations.** [Upgrade older versions once](#upgrading-older-versions) in the current work folder. Every subsequent launch checks for and installs the latest stable release. See the [installation and update guide](https://github.com/Langlobal/langlobal-agents-workshop-update/blob/main/README_EN.md).
+**Existing installations.** Save your work, quit Agent and its background windows, then reopen it from the original folder while online. Versions 2026.12.23.7 and later update automatically. For earlier versions, [upgrade once](#upgrading-older-versions). No reinstall is needed.
 
 
 <!-- workshop:setup -->
@@ -99,7 +99,7 @@ For tasks started in the private chat, review the full command before replying w
 
 ### Upgrading older versions
 
-GitHub Latest now points to work edition 2026.12.23.13. Finish other tasks and back up the entire work folder, including hidden files. Copy the full prompt below and send it directly to the older Agent. The Agent uses the bundled `scripts/workshop_update.py` to verify the signed manifest from the company’s HTTPS service and cache the update. Once the download is ready, quit the Agent completely and reopen the original launcher. The update installs automatically and preserves your work folder, chats, files and settings.
+GitHub Latest now points to work edition 2026.12.23.13. Only versions before 2026.12.23.7 need this step. Save your work and back up the original folder, including hidden files. Open the latest guide under `AI开发相关资料/AI Agent` on WeDrive and click “复制升级提示词”, or copy the full prompt below. Send it to your existing Agent. Once the download finishes, quit Agent and its background windows and reopen it from the original folder.
 
 ```text
 Upgrade this Langlobal Agent in place. Preserve chats, files and settings. Do not use GitHub. Load scripts/workshop_update.py with the bundled Python. Get https://www.langlobal-tech.com/pa/workshop/latest/workshop-update.json and use verify_program and program_plan to verify the signature, department and platform. Follow fetch_program to stage only the planned files from https://www.langlobal-tech.com/pa/workshop/objects/{sha256}.zip. Verify size and SHA-256, hold the update cache lock, recheck the plan and commit the cache and ready.json atomically in the installed updater's format. Do not patch the program, bypass checks or interrupt running tasks. Report current and target versions and ask me to quit fully and reopen. Stop if current or explain any failure.
