@@ -169,8 +169,13 @@ with up["update_lock"](cache, background=True):
             os.replace(Path(tmp)/name, cache/(entry["sha256"]+".zip"))
         up["save_json"](cache/"ready.json",dict(fetched=time.time(),manifest=m))
 """
-        run(python, "-I", "-B", "-c", stage, objects, tag)
-        applied = subprocess.run([python,"-I","-B","scripts/workshop_update.py",
+        # Match launch_hermes.ps1. The small setup interpreter lacks psutil.
+        launcher_python = runtime / "python/python.exe" if windows else python
+        if windows:
+            startup = (root / "scripts/launch_hermes.ps1").read_text(encoding="utf-8-sig")
+            assert r'".\hermes-runtime\python\python.exe" -I -B scripts\workshop_update.py --root . --auto-start' in startup
+        run(launcher_python, "-I", "-B", "-c", stage, objects, tag)
+        applied = subprocess.run([launcher_python,"-I","-B","scripts/workshop_update.py",
                                   "--root",root,"--auto-start"],cwd=root,env=env,timeout=300)
         assert applied.returncode==10, ("Expected restart",applied.returncode)
         assert json.loads(receipt.read_bytes())["token"]=="fixture"
