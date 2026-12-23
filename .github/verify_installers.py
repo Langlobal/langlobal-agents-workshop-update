@@ -14,6 +14,7 @@ import tempfile
 import time
 import zipfile
 
+migration = Path(__file__).resolve().with_name("check_plugin_migration.py")
 tag, role = os.environ["TAG"], os.environ["ROLE"]
 assert re.fullmatch(r"workshop-[0-9]+(?:\.[0-9]+)+", tag)
 assert role in {"pm", "art", "resource", "sales"}
@@ -254,7 +255,14 @@ with tempfile.TemporaryDirectory() as scratch:
         shutil.copyfile(work / (tag+"-workshop-update.json"),objects / "workshop-update.json")
         test(fresh, bootstrap, manifest, False)
         old = unpack(old_tag, work / "old", sums(old_tag))
+        if windows:
+            previous = work / "previous-browser.py"
+            shutil.copyfile(old / "scripts/workshop_setup_browser.py", previous)
         test(old, bootstrap, manifest, True)
+        if windows:
+            subprocess.run([old / "hermes-runtime/python/python.exe", "-I", "-B", "-X", "utf8",
+                            migration, previous, old / "scripts/workshop_setup_browser.py", role],
+                           cwd=work, check=True, timeout=90)
         for name in ("setup_config.py", "使用说明.html", "scripts/workshop_update.py"):
             assert (old / name).read_bytes() == (fresh / name).read_bytes()
     finally:
