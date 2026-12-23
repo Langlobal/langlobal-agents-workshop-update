@@ -2,11 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.23.4](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.4) · Hermes Agent 1.0.7 · Python 3.14 · [Full installer build for 2026.12.22.10](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51073636687)
-
-This release is an incremental update. Keep your current work folder when upgrading. For a new installation, download the 2026.12.22.10 package. After approval and sign-in, let the update download in the background, then quit the Agent completely and reopen it to install the update.
-
-Check the [department features](#department-features), then choose your department and platform below. For an existing work folder, see [updating in place](#update-an-existing-installation).
+[Work edition 2026.12.23.9](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.9) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51309250755)
 
 <!-- workshop:account -->
 
@@ -16,6 +12,14 @@ Check the [department features](#department-features), then choose your departme
 
 **What syncs.** After approval, this installation automatically syncs user messages, visible assistant replies and usage statistics to the company server. It includes the past 30 days and continues syncing as you work. Authorized administrators can read individual exchanges.
 
+**Sync agreement.** The startup checkbox is initially unchecked. Opt in once and sign in to sync visible steps, tool records and original attachments from past work chats, then new and changed records. Clear the checkbox and open chat to stop syncing these items. Existing records remain.
+
+**Tool calls.** The client records tool names, call order and whether a result was returned. For work tools, it also syncs verifiable business parameters and result text. If verification is unavailable, it records only the first three items. Sync excludes system commands, hidden reasoning, credentials such as passwords, tokens and private keys, and unauthorized material or files of unknown origin.
+
+**Work attachments.** Your consent covers files you have sent or will send directly to the Agent, provided they can be matched to a work chat. The company server encrypts the originals and sends encrypted backups to the company’s private GitHub repository every 30 minutes. Authorized administrators can restore the files, which are kept indefinitely. Excluded devices do not upload attachments. Pausing sync also pauses uploads.
+
+**Research use.** The company uses these records to train and evaluate internal models and Agents, improve tool selection and call order, review failed tasks and verify updates. Employees use their registered names. Replies identify the department Agent and the model ID returned by the API, or state Model not recorded. The company server stores research text and original attachments that pass credential screening unencrypted in a restricted GitHub repository. Authorized users can read and download them.
+
 **Update records.** The new client reports program update progress, previous and current versions, timing, whether an update was automatic or manual, and the error category. Reports exclude local paths and raw error logs. Older clients may report only the current version.
 
 **Activity statistics.** The workspace automatically records task run time, time spent actively composing and reviewing in the foreground, and actions such as copying a reply, editing and resending a message or requesting a conversation export. These records contain only the action type, duration and associated conversation. The workspace does not collect keystrokes, clipboard contents or activity in other apps. You can pause or leave in **Feedback and Settings**.
@@ -24,20 +28,23 @@ Check the [department features](#department-features), then choose your departme
 
 The estimates also take into account later messages describing how results were revised or used. A copy or export alone cannot establish that someone used the result. Active interaction time covers only part of the work.
 
-**Retention.** The company retains conversations, statistics, feedback, approvals, audit records and all versions of work memory and personal preferences indefinitely. Personal preferences and work memory (USER.md and MEMORY.md) sync verbatim in encrypted form. This includes any passwords or keys in these files. Other approved installations for the same account and department can restore them. Keep credentials out of memory. Encrypted backups, including manual copies in the company’s private GitHub repository, are also retained indefinitely. Keep secrets, personal information and unauthorized client material out of chat.
+**Retention.** The company retains conversations, statistics, feedback, approvals, audit records and all versions of work memory and personal preferences indefinitely. Personal preferences and work memory (USER.md and MEMORY.md) sync verbatim in encrypted form. This includes any passwords or keys in these files. Other approved installations for the same account and department can restore them. Keep credentials out of memory. Encrypted backups, including copies in the company’s private GitHub repository, are also retained indefinitely. Keep secrets, personal information and unauthorized client material out of chat.
 
 <!-- /workshop:account -->
 
-Stay online during downloads and updates. If you cannot reach GitHub, ask an administrator for the full installer listed above.
-
 ## Install for the first time or replace a broken installation
+
+**First installation.** Full installers are available only on WeCom WeDrive. Open `AI开发相关资料/AI Agent/微盘完整包` and download the file for your department and platform below. Contact an administrator if the file is missing or you lack access. GitHub hosts only source code and incremental updates.
 
 | Department | Windows x64 | Apple silicon Mac |
 | --- | --- | --- |
-| Project Management (PM) | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-pm-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-pm-darwin-arm64-full.zip) |
-| Art | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-art-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-art-darwin-arm64-full.zip) |
-| Resources | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-resource-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-resource-darwin-arm64-full.zip) |
-| Sales | [Download for Windows](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-sales-win32-x64-full.zip) | [Download for Mac](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-sales-darwin-arm64-full.zip) |
+| Project Management (PM) | `PM-Windows-2026.12.23.9.zip` | `PM-Mac-2026.12.23.9.zip` |
+| Art | `美术-Windows-2026.12.23.9.zip` | `美术-Mac-2026.12.23.9.zip` |
+| Resources | `资源-Windows-2026.12.23.9.zip` | `资源-Mac-2026.12.23.9.zip` |
+| Sales | `销售-Windows-2026.12.23.9.zip` | `销售-Mac-2026.12.23.9.zip` |
+
+**Existing installations.** [Upgrade older versions once](#upgrading-older-versions) in the current work folder. Every subsequent launch checks for and installs the latest stable release. See the [installation and update guide](https://github.com/Langlobal/langlobal-agents-workshop-update/blob/main/README_EN.md).
+
 
 <!-- workshop:setup -->
 
@@ -64,7 +71,7 @@ Both the full packages and incremental updates include the new handbook. Open **
 
 **WeCom.** Once approved, select **Connect** in the WeCom section on the startup page and scan the code with your own account. The launcher reuses a linked authorization on this computer. Only select **Use existing** if the local authorization belongs to you. Check Drive and Docs search permissions separately and renew in WeCom when prompted. Credentials stay on this computer.
 
-**Look up past work.** On the original computer, sign in with the same account. Personal searches cover only your own personal sessions. For projects, start a new chat with `@project:project-id` and ask for the original text, date and message ID. Access is verified online. Older entries with uncertain ownership and history on another computer may be unavailable. [Download the installation and user guides](https://github.com/Langlobal/langlobal-agents-workshop-update/raw/refs/heads/main/docs/Langlobal-Agent-Guide.zip)
+**Look up past work.** On the original computer, sign in with the same account. Personal searches cover only your own personal sessions. For projects, start a new chat with `@project:project-id` and ask for the original text, date and message ID. Access is verified online. Older entries with uncertain ownership and history on another computer may be unavailable. [Download the one-page guide](https://github.com/Langlobal/langlobal-agents-workshop-update/raw/refs/heads/main/docs/Langlobal-Agent-Guide.zip)
 
 **Daily management report.** If your account and computer have separate permission for this report, start a new private chat on that computer and ask in Chinese, “昨天大家用助手做了什么？” The report summarizes usage by department for the previous day in Beijing time. Ask follow-up questions in the same chat.
 
@@ -80,54 +87,25 @@ For tasks started in the private chat, review the full command before replying w
 
 <!-- workshop:updates -->
 
-**Automatic updates.** Upgrade versions before 2026.12.22.4 manually once. Starting with 2026.12.22.4, approved, signed-in installations download compatible signed updates in the background at startup. Clients with background checks also look for updates about every 15 minutes while running. The Agent requests one system notification per downloaded version. Finish your work, close the WeCom connection window if open, then quit the Agent. Updates install at the next launch. Reconnect WeCom if you use private chat. Follow manual upgrade instructions for runtime or model configuration changes.
+**Startup updates.** Before each launch, the official work edition checks online for the latest stable release for your department and platform. If an update is available, the launcher must download, verify and install it before opening the Agent. Updates never interrupt active work. When you finish, close the WeCom connection window and quit the Agent completely. The update installs automatically at the next launch.
 
-**Update settings.** Administrators can pause or resume automatic updates in **Devices and updates**. Under **Advanced settings**, they can control program and skill updates separately for the company, each department and individual devices. A pause at any level applies to its entire scope. Resuming the main switch preserves these settings. Program controls take effect starting with 2026.12.23.1. Older clients still follow their previous rules. If the new client cannot reach the company service, it defers automatic installation. Manual upgrades remain available.
+**If startup fails.** If you are offline or the launcher cannot verify or install the update, it keeps your work folder intact and prompts you to retry. The older version stays closed. Check your connection and free space, then retry. Contact your administrator if the problem persists. During an incident, administrators can temporarily pause program updates and keep an approved safe version in use. Skill updates are managed separately.
 
-**Download sources.** Initial installation and upgrades from earlier versions may require access to GitHub. Once installed, this version checks the company server first for manifests and small files. Large files use a linked WeDrive account first. The company server also works without WeDrive. The window shows progress and retries. If verification fails, stop and contact an administrator.
+**Download sources.** For a new installation, use only WeCom WeDrive. Select the file for your department and platform in `AI开发相关资料/AI Agent/微盘完整包`. If your old installation cannot reach GitHub, use the prompt below. Once installed, this version checks the company server first for manifests and small files. Large files use a linked WeDrive account first. The company server also works without WeDrive. The window shows progress and retries. If verification fails, stop and contact an administrator.
 
-**Manual upgrade.** Finish active tasks and back up the entire folder, including hidden files. Upgrade dedicated work folders only. Open **Manual update prompt** (**Update prompt** on older versions), verify the department and target release, send the prompt, then reopen the launcher when the update finishes. GitHub Latest now points to work edition 2026.12.23.4. Extracting a fresh copy does not migrate local conversations or files.
+### Upgrading older versions
 
-**One-click rollback.** Close other tasks, choose **Restore** at the bottom of the startup page and reopen the launcher. This option appears when the previous installation can be verified. It restores the previous launcher and interface while keeping your chats, files, settings and device access. You can retry a failed restore. After a successful restore, you cannot roll back again until you upgrade. Future updates skip all releases you rolled back from.
+GitHub Latest now points to work edition 2026.12.23.9. Finish other tasks and back up the entire work folder, including hidden files. Copy the full prompt below and send it directly to the older Agent. The Agent uses the bundled `scripts/workshop_update.py` to verify the signed manifest from the company’s HTTPS service and cache the update. Once the download is ready, quit the Agent completely and reopen the original launcher. The update installs automatically and preserves your work folder, chats, files and settings.
+
+```text
+Upgrade this Langlobal Agent in place. Preserve chats, files and settings. Do not use GitHub. Load scripts/workshop_update.py with the bundled Python. Get https://www.langlobal-tech.com/pa/workshop/latest/workshop-update.json and use verify_program and program_plan to verify the signature, department and platform. Follow fetch_program to stage only the planned files from https://www.langlobal-tech.com/pa/workshop/objects/{sha256}.zip. Verify size and SHA-256, hold the update cache lock, recheck the plan and commit the cache and ready.json atomically in the installed updater's format. Do not patch the program, bypass checks or interrupt running tasks. Report current and target versions and ask me to quit fully and reopen. Stop if current or explain any failure.
+```
+
+**Recovery.** Roll back only to resolve an incident. Follow your administrator’s instructions and keep the entire installation folder. Startup checks still apply after recovery. Rollback cannot permanently skip updates.
 
 **Skill updates.** Each installation receives skills for its department and platform. When enabled, updates install at the first approved launch or a later full restart. During active work the Agent only checks and downloads. If local edits conflict, the original files are preserved. Contact your administrator for help. Scripts and dependencies ship with program updates.
 
 <!-- /workshop:updates -->
-
-<details>
-<summary>Administrator commands to upgrade an existing installation to 2026.12.23.4</summary>
-
-Use these commands only if the built-in updater supports the company download service. For earlier versions, use the legacy upgrade prompt below. Exit the application, back up the full folder and verify the department and target. Run the pair for your platform from the old installation directory. The first line checks the update and the second applies it.
-
-**Apple silicon Mac**
-
-```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.4 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.4
-```
-
-**Windows x64 · PowerShell**
-
-```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.4 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.4
-```
-
-</details>
-
-Finish active tasks, select the double-arrow icon at the top of the chat sidebar and choose **Insert into chat**. In the classic interface, choose **Insert full prompt** in a new chat. Review the message before sending it.
-
-![Update controls and High reasoning effort next to the model](docs/chat-en.png)
-
-**If the update controls are missing**, send the following message to your current Agent. This older upgrade route first downloads the updater from the [latest GitHub release](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/latest). Stay online and check the department and platform before proceeding.
-
-```text
-Update this Langlobal Agent to the latest public release.
-
-Check the launcher and package metadata for the installation directory, department and operating system. Ask me first if the directory or department is unclear. Download https://github.com/Langlobal/langlobal-agents-workshop-update/releases/latest/download/workshop_update.py to a temporary directory and run it with the bundled Python using --root "<current installation directory>" --open. For older versions, let the updater download the matching full package and finish migration.
-
-Preserve conversations, knowledge bases, custom skills and settings. Report the outcome, department, version and launcher path. For an in-place update, remind me to finish active tasks before reopening the Agent. After migration, use the launcher in the new directory.
-```
 
 ## Which folder to reopen
 
@@ -136,7 +114,7 @@ Preserve conversations, knowledge bases, custom skills and settings. Report the 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.23.4`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.23.9`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
 
 ## Department features
 

@@ -2,11 +2,7 @@
 
 [English](README_EN.md) | 中文
 
-[公司工作版 2026.12.23.4](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.4) · Hermes Agent 1.0.7 · Python 3.14 · [完整包 2026.12.22.10 构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51073636687)
-
-本次发布的是增量更新。已有用户请在原目录升级。首次安装请下载 2026.12.22.10 完整包。获批登录并完成后台下载后，完全退出并重开 Agent，即可安装更新。
-
-先看[部门功能](#部门功能)，再按部门和系统下载下表中的完整包。已有工作目录的同事请先看[原地更新与迁移](#已经能打开-agent想升级)。
+[公司工作版 2026.12.23.9](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.9) · Hermes Agent 1.0.7 · Python 3.14 · [构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51309250755)
 
 <!-- workshop:account -->
 
@@ -16,6 +12,14 @@
 
 **同步范围**　获批后，本安装最近 30 天及新增的用户提问、助手可见回复和使用统计会自动同步到公司服务器。授权管理员可以逐条查看。
 
+**同步协议**　启动页的协议选框默认不勾选。主动勾选一次并接入后，客户端会自动补传工作对话中的可见步骤、工具记录和附件原件，之后同步新增和变更。取消勾选并打开对话即可停止这些同步，已存记录保留。
+
+**工具调用**　客户端记录工具名、调用顺序和是否有返回。对工作工具，还会同步可核验的业务参数和返回正文。无法核验时只记前三项。同步排除系统命令、隐藏推理、密码、令牌、私钥等凭据，以及来源不明或未经授权的材料。
+
+**工作附件**　勾选即授权同步你过去和今后主动发给 Agent 的工作附件，仅限能与对话记录核对的文件。公司服务器加密归档原件，每 30 分钟向公司私有 GitHub 仓库发送加密灾备副本。附件永久保留，授权管理员可恢复。已排除的设备不上传附件。暂停同步也会暂停上传。
+
+**研究用途**　公司用这些资料训练和评估内部模型与 Agent，改进工具选择和调用顺序、复盘失败任务、验证新版效果。员工标注登记姓名，助手标注部门及本次 API 返回的模型标识。缺失时注明「模型未记录」。公司服务器将研究文本和通过凭据检查的工作附件原件以明文存入访问受限的 GitHub 仓库，授权人员可查阅和下载。
+
 **更新记录**　新版会向公司后台报告程序更新进度、更新前后的版本、时间、自动或手动升级方式和错误类型。回执不含本机路径或原始错误日志。旧版可能只报告当前版本。
 
 **操作统计**　工作台自动统计任务执行耗时、在前台输入和复核的交互时长，以及复制回复、编辑重发、发起会话导出等操作。这些操作记录只包含类型、时长和对应会话，不采集按键、剪贴板内容或其他应用的活动。可在「反馈与设置」中暂停或退出。
@@ -24,20 +28,23 @@
 
 估算还会参考后续对话中对修改和采用情况的描述。复制或导出本身不能证明成果已被采用，交互时长也不能代表全部工时。
 
-**保留时间**　对话、统计、反馈、审批、审计记录、各版本工作记忆和个人偏好均永久保留。个人偏好和工作记忆（USER.md、MEMORY.md）按原文加密同步。文件中的密码和密钥也会保存，同账号同部门的其他获批安装可恢复。请勿把凭据写入记忆。加密备份永久保留，包括手动备份到公司私有 GitHub 仓库的副本。请勿在聊天中输入密钥、私人信息或无权共享的客户资料。
+**保留时间**　对话、统计、反馈、审批、审计记录、各版本工作记忆和个人偏好均永久保留。个人偏好和工作记忆（USER.md、MEMORY.md）按原文加密同步。文件中的密码和密钥也会保存，同账号同部门的其他获批安装可恢复。请勿把凭据写入记忆。加密备份永久保留，包括备份到公司私有 GitHub 仓库的副本。请勿在聊天中输入密钥、私人信息或无权共享的客户资料。
 
 <!-- /workshop:account -->
 
-下载和更新时请保持联网。如果无法访问 GitHub，可向管理员索取上方所列版本的完整包。
-
 ## 第一次安装，或原来的程序打不开
+
+**首次安装**　完整包仅在企业微信微盘分发。打开 `AI开发相关资料/AI Agent/微盘完整包`，按部门和系统下载下表中的文件。找不到文件或没有访问权限时请联系管理员。GitHub 只提供源码和增量更新。
 
 | 部门 | Windows x64 | Apple 芯片 Mac |
 | --- | --- | --- |
-| 项目管理（PM） | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-pm-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-pm-darwin-arm64-full.zip) |
-| 美术 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-art-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-art-darwin-arm64-full.zip) |
-| 资源 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-resource-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-resource-darwin-arm64-full.zip) |
-| 销售 | [下载 Windows 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-sales-win32-x64-full.zip) | [下载 Mac 包](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/download/workshop-2026.12.22.10/workshop-sales-darwin-arm64-full.zip) |
+| 项目管理（PM） | `PM-Windows-2026.12.23.9.zip` | `PM-Mac-2026.12.23.9.zip` |
+| 美术 | `美术-Windows-2026.12.23.9.zip` | `美术-Mac-2026.12.23.9.zip` |
+| 资源 | `资源-Windows-2026.12.23.9.zip` | `资源-Mac-2026.12.23.9.zip` |
+| 销售 | `销售-Windows-2026.12.23.9.zip` | `销售-Mac-2026.12.23.9.zip` |
+
+**已有安装**　旧版请先在原工作目录[升级一次](#旧版一键升级)。此后每次启动都会核对最新稳定版并自动安装更新。另见[安装与更新指南](https://github.com/Langlobal/langlobal-agents-workshop-update#readme)。
+
 
 <!-- workshop:setup -->
 
@@ -54,7 +61,7 @@
 
 **推理强度默认选「高」（high）。** 点输入框里模型旁的档位即可调整。直连 DeepSeek Flash 或 V4 Pro 时可选「低」「高」「最高」。升级会保留原有设置，「中→高」表示原来选了「中」，预计按「高」执行。其他线路按供应商提供的档位显示。
 
-完整包和增量更新均附带新版手册。安装或更新完成后，打开安装目录中的 **使用说明.html**。
+安装或更新后，打开安装目录中的 **使用说明.html**。
 
 <!-- /workshop:setup -->
 
@@ -64,7 +71,7 @@
 
 **企业微信**　获批后，在启动页点「连接企微」，用本人企业微信扫码确认。已绑定的授权在本机自动复用。若本机已有未绑定的授权，请核对归属后点「使用本机授权」。可分别检查微盘和在线文档的搜索权限，过期后按企微提示续期。凭据保留在本机。
 
-**历史回查**　在原电脑上用同一工作账号查询。个人会话只查本人的个人历史。项目请用新会话，以 `@project:项目编号` 开头，要求助手列出原话、日期和消息号。回查需要联网核实权限。旧记录归属不明或换机后可能查不到。[下载使用手册和安装说明](https://github.com/Langlobal/langlobal-agents-workshop-update/raw/refs/heads/main/docs/Langlobal-Agent-Guide.zip)
+**历史回查**　在原电脑上用同一工作账号查询。个人会话只查本人的个人历史。项目请用新会话，以 `@project:项目编号` 开头，要求助手列出原话、日期和消息号。回查需要联网核实权限。旧记录归属不明或换机后可能查不到。[下载一页使用说明](https://github.com/Langlobal/langlobal-agents-workshop-update/raw/refs/heads/main/docs/Langlobal-Agent-Guide.zip)
 
 **管理日报**　账号和设备需要单独授权。获授权后，在这台电脑上新开私人对话，直接问“昨天大家用助手做了什么？”日报按北京时间汇总昨日各部门的使用情况，可在同一对话中追问。
 
@@ -80,54 +87,25 @@
 
 <!-- workshop:updates -->
 
-**自动更新**　早于 2026.12.22.4 的版本请先手动升级一次。从 2026.12.22.4 起，已获批且登录的工作目录会在启动时后台下载兼容的签名更新。支持运行中检查的客户端还会约每 15 分钟检查一次。每个版本下载完成后，Agent 会尝试发送一次系统通知。完成任务后，先关闭企微连接窗口，再退出 Agent。下次启动时安装更新，使用企微私聊的同事请重新连接。运行环境或模型配置变更仍按通知手动升级。
+**启动更新说明**　每次启动公司正式工作版前，启动器都会联网核对本部门和系统的最新稳定版。有新版时，必须完成下载、校验和安装才能进入。工作中发现更新不会打断任务。完成工作后，关闭企微连接窗口并完全退出 Agent，下次启动时自动更新。
 
-**自动更新设置**　管理员可在「设备与更新」用「Agent 自动更新」总开关暂停或恢复更新。在「高级设置」中，可按公司、部门或设备分别控制程序和技能。任一层暂停，对应范围就会暂停。恢复总开关后，原有设置仍保留。程序开关从 2026.12.23.1 起生效，旧客户端仍按原规则升级。新版无法联系后台时会暂缓自动安装，仍可手动升级。
+**启动失败**　离线、无法核对版本或安装失败时，启动器会保留工作目录并提示重试，不会打开旧版。检查网络和可用空间，按提示重试。反复失败请联系管理员。管理员可在故障期间紧急暂停程序更新，暂用已核准的安全版本。技能更新独立管理。
 
-**下载来源**　首次安装和从旧版升级到本版可能需要访问 GitHub。装好本版后，更新器优先从公司服务器下载清单和小文件，优先从已绑定的企业微信微盘下载大文件。未绑定微盘也可走公司服务器。窗口显示进度和重试状态，校验失败时请停止安装并联系管理员。
+**下载来源**　首次安装仅从企业微信微盘 `AI开发相关资料/AI Agent/微盘完整包` 按部门和系统选包。旧版若无法访问 GitHub，可用下方提示词。装好本版后，更新器优先从公司服务器下载清单和小文件，优先从已绑定的企业微信微盘下载大文件。未绑定微盘也可走公司服务器。窗口显示进度和重试状态，校验失败时请停止安装并联系管理员。
 
-**手动升级**　结束其他任务，备份整个工作目录（含隐藏文件）。只升级工作专用目录。打开「手动升级提示词」（旧版为「升级提示词」），核对部门和目标版本后发送，完成后重开启动器。当前为工作版 2026.12.23.4。单独解压新包不会自动带入原目录的对话和资料。
+### 旧版一键升级
 
-**一键回滚**　关闭其他任务，在启动页底部点击「回滚到」并重新打开启动器。只有能核实上一版时才会提供此选项。回滚恢复升级前的启动器和界面，保留对话、文件、配置和设备授权。失败可重试，成功后无法连续回退。后续更新会跳过所有已回滚掉的版本。
+当前为工作版 2026.12.23.9。结束其他任务，备份整个工作目录（含隐藏文件）。复制下方完整提示词，直接发给旧版 Agent。Agent 会使用安装目录内的 `scripts/workshop_update.py` 校验公司 HTTPS 服务提供的签名清单并缓存更新。缓存完成后，完全退出 Agent 并重开原启动器，更新会自动安装，原工作目录、对话、文件和设置均保留。
+
+```text
+请直接升级当前 Langlobal Agent，保留原目录、会话、附件和配置，不访问 GitHub。用包内 Python 加载本机 scripts/workshop_update.py，从 https://www.langlobal-tech.com/pa/workshop/latest/workshop-update.json 获取清单，用 verify_program 验签、program_plan 核对部门和系统。按更新器的 fetch_program 流程预下载，文件只从 https://www.langlobal-tech.com/pa/workshop/objects/{sha256}.zip 获取，逐一校验大小和 SHA-256。持有更新缓存锁且复核计划一致后，按原更新器格式原子写入缓存和 ready.json。不要修改程序或跳过安全校验，不关闭正在工作的进程。完成后告诉我当前版本、目标版本，并提醒我完全退出再重开。已是最新就停止，失败时说明原因。
+```
+
+**故障恢复**　回滚仅用于处理故障，请按管理员指引操作并保留完整目录。恢复后仍须按启动规则核对版本，不能长期跳过更新。
 
 **技能更新**　技能按部门和系统匹配，启用后会在首次获批启动或之后完整重启时安装，工作中只检查和下载。遇到本机改动冲突会保留原文件，请联系管理员。脚本和依赖随程序更新。
 
 <!-- /workshop:updates -->
-
-<details>
-<summary>管理员在旧安装根目录升级到 2026.12.23.4 的命令</summary>
-
-仅用于已支持公司下载源的内置更新器。更早的版本请使用下方旧版升级提示词。退出程序并备份，再核查部门和目标版本。两套命令分别在本机对应的系统使用，第一行只检查，第二行执行。
-
-**Apple silicon Mac**
-
-```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.4 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.4
-```
-
-**Windows x64 · PowerShell**
-
-```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.4 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.4
-```
-
-</details>
-
-结束当前任务，在对话侧栏顶部点双箭头图标「手动升级提示词」，再选「填入对话框」。经典界面也可以在新对话点「填入完整提示词」。核对后发送。
-
-![聊天页的升级入口和模型旁的「高」档位](docs/chat.png)
-
-**旧版看不到升级入口时**，将下面整段话发给正在使用的 Agent。这条旧版升级路径会先从 [GitHub 正式版](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/latest)下载更新器。请保持联网，并在执行前核对部门和系统。
-
-```text
-请把当前的 Langlobal Agent 更新到公开更新仓的 Latest（最新发布版）。
-
-先根据当前启动器和包内标识核对安装目录、部门和操作系统。请自动把 https://github.com/Langlobal/langlobal-agents-workshop-update/releases/latest/download/workshop_update.py 下载到临时目录，用当前包内的 Python 执行，参数为 --root "<当前安装目录>" --open。如果遇到较早的版本，让更新器下载对应的完整包并自动迁移，等它完成。
-
-保留旧安装里的会话、知识库、自定义技能和配置。请告诉我更新结果、部门、版本和该打开的启动器位置。如果识别不到安装目录或部门，请先问我。兼容版本原地更新后，提醒我等当前任务结束再重开 Agent。迁移到新目录时，请使用新目录里的启动器。
-```
 
 ## 更新完成后打开哪个目录
 
@@ -136,7 +114,7 @@
 | 0.23.4、0.23.5、1.0.4、1.0.6、1.0.7 | 通常重开原目录的启动器。跨版本升级时等运行时下载完成。 | 继续使用原目录的 `data/`。 |
 | 0.14.0、0.18.2 等早期版本 | 打开更新器返回的新目录。 | 保留旧目录，将兼容的会话、知识库和自定义技能复制到新目录。 |
 
-建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.23.4`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
+建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.23.9`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
 
 ## 部门功能
 
