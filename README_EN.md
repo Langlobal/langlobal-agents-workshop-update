@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.23.13](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.13) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51362994068)
+[Work edition 2026.12.24.1](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.1) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51392594654)
 
 <!-- workshop:account -->
 
@@ -69,6 +69,8 @@ Both the full packages and incremental updates include the new handbook. Open **
 
 <!-- workshop:chat -->
 
+**Large files**　Select, drag or paste attachments up to 512 MiB each. PSD and PSB files and media above the preview limit are sent as file references.
+
 **WeCom.** Once approved, select **Connect** in the WeCom section on the startup page and scan the code with your own account. The launcher reuses a linked authorization on this computer. Only select **Use existing** if the local authorization belongs to you. Check Drive and Docs search permissions separately and renew in WeCom when prompted. Credentials stay on this computer.
 
 **Windows sign-in after an update.** Save your work, quit Agent completely and double-click `Start Agent.exe` in the original folder. The update repairs legacy plugin paths during sign-in. If an older version requests a restart, wait for the download to finish, then quit and reopen it. Keep the original folder and settings.
@@ -99,7 +101,7 @@ For tasks started in the private chat, review the full command before replying w
 
 ### Upgrading older versions
 
-GitHub Latest now points to work edition 2026.12.23.13. Only versions before 2026.12.23.7 need this step. Save your work and back up the original folder, including hidden files. Open the latest guide under `AI开发相关资料/AI Agent` on WeDrive and click “复制升级提示词”, or copy the full prompt below. Send it to your existing Agent. Once the download finishes, quit Agent and its background windows and reopen it from the original folder.
+GitHub Latest now points to work edition 2026.12.24.1. Only versions before 2026.12.23.7 need this step. Save your work and back up the original folder, including hidden files. Open the latest guide under `AI开发相关资料/AI Agent` on WeDrive and click “复制升级提示词”, or copy the full prompt below. Send it to your existing Agent. Once the download finishes, quit Agent and its background windows and reopen it from the original folder.
 
 ```text
 Upgrade this Langlobal Agent in place. Preserve chats, files and settings. Do not use GitHub. Load scripts/workshop_update.py with the bundled Python. Get https://www.langlobal-tech.com/pa/workshop/latest/workshop-update.json and use verify_program and program_plan to verify the signature, department and platform. Follow fetch_program to stage only the planned files from https://www.langlobal-tech.com/pa/workshop/objects/{sha256}.zip. Verify size and SHA-256, hold the update cache lock, recheck the plan and commit the cache and ready.json atomically in the installed updater's format. Do not patch the program, bypass checks or interrupt running tasks. Report current and target versions and ask me to quit fully and reopen. Stop if current or explain any failure.
@@ -118,7 +120,7 @@ Upgrade this Langlobal Agent in place. Preserve chats, files and settings. Do no
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.23.13`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.1`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
 
 ## Department features
 

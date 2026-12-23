@@ -2,7 +2,7 @@
 
 [English](README_EN.md) | 中文
 
-[公司工作版 2026.12.23.13](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.13) · Hermes Agent 1.0.7 · Python 3.14 · [构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51362994068)
+[公司工作版 2026.12.24.1](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.1) · Hermes Agent 1.0.7 · Python 3.14 · [构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51392594654)
 
 <!-- workshop:account -->
 
@@ -69,6 +69,8 @@
 
 <!-- workshop:chat -->
 
+**大文件**　可选择、拖放或粘贴附件，单件最大 512 MiB。PSD、PSB 和超出预览限制的图片、音视频会以文件形式发送。
+
 **企业微信**　获批后，在启动页点「连接企微」，用本人企业微信扫码确认。已绑定的授权在本机自动复用。若本机已有未绑定的授权，请核对归属后点「使用本机授权」。可分别检查微盘和在线文档的搜索权限，过期后按企微提示续期。凭据保留在本机。
 
 **Windows 升级后登录**　保存工作并完全退出 Agent，双击原安装目录里的 `Start Agent.exe`。新版会自动修正旧插件路径。如果旧版提示更新待重启，等下载完成后再退出并打开一次。保留原目录和配置。
@@ -99,7 +101,7 @@
 
 ### 旧版一键升级
 
-当前为工作版 2026.12.23.13。仅早于 2026.12.23.7 的版本需要这一步。保存工作，备份原目录（含隐藏文件）。在微盘 `AI开发相关资料/AI Agent` 打开最新版使用说明，点「复制升级提示词」，或复制下方全文，发给原来的 Agent。等下载完成，完全退出 Agent 和后台窗口，再从原目录启动。
+当前为工作版 2026.12.24.1。仅早于 2026.12.23.7 的版本需要这一步。保存工作，备份原目录（含隐藏文件）。在微盘 `AI开发相关资料/AI Agent` 打开最新版使用说明，点「复制升级提示词」，或复制下方全文，发给原来的 Agent。等下载完成，完全退出 Agent 和后台窗口，再从原目录启动。
 
 ```text
 请直接升级当前 Langlobal Agent，保留原目录、会话、附件和配置，不访问 GitHub。用包内 Python 加载本机 scripts/workshop_update.py，从 https://www.langlobal-tech.com/pa/workshop/latest/workshop-update.json 获取清单，用 verify_program 验签、program_plan 核对部门和系统。按更新器的 fetch_program 流程预下载，文件只从 https://www.langlobal-tech.com/pa/workshop/objects/{sha256}.zip 获取，逐一校验大小和 SHA-256。持有更新缓存锁且复核计划一致后，按原更新器格式原子写入缓存和 ready.json。不要修改程序或跳过安全校验，不关闭正在工作的进程。完成后告诉我当前版本、目标版本，并提醒我完全退出再重开。已是最新就停止，失败时说明原因。
@@ -118,7 +120,7 @@
 | 0.23.4、0.23.5、1.0.4、1.0.6、1.0.7 | 通常重开原目录的启动器。跨版本升级时等运行时下载完成。 | 继续使用原目录的 `data/`。 |
 | 0.14.0、0.18.2 等早期版本 | 打开更新器返回的新目录。 | 保留旧目录，将兼容的会话、知识库和自定义技能复制到新目录。 |
 
-建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.23.13`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，在「跨设备会话」查看已同步的历史。
+建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.24.1`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，在「跨设备会话」查看已同步的历史。
 
 ## 部门功能
 
