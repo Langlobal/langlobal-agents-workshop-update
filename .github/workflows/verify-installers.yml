@@ -6,15 +6,19 @@ on:
         description: Published Workshop release tag
         required: true
         type: string
+      windows_only:
+        description: Run Windows separately when Mac installers are being checked locally
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   verify:
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 8
       matrix:
-        os: [macos-15, windows-latest]
+        os: ${{ fromJSON(inputs.windows_only && '["windows-latest"]' || '["windows-latest","macos-15"]') }}
         role: [art, resource, sales, pm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
