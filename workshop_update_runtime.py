@@ -49,6 +49,7 @@ RUNTIME_DATA_PREFIX = b"\n# WORKSHOP_RUNTIME_DATA:"
 # WORKSHOP_GUIDE_DATA:
 # WORKSHOP_STARTER_DATA:
 # WORKSHOP_RUNTIME_DATA:
+# WORKSHOP_ROLLBACK_DATA:
 COMMON_FILES = (
     "setup_config.py", "scripts/startup_setup.html", "scripts/workshop_setup_browser.py",
     "scripts/workshop_hermes_webapp.py", UPDATER_SCRIPT,
@@ -61,6 +62,14 @@ LAUNCH_FILES = {
 ID = re.compile(r"[a-z][a-z0-9-]*")
 TAG = re.compile(r"[A-Za-z0-9][A-Za-z0-9.-]{0,79}")
 ASSET = re.compile(r"[a-z0-9][a-z0-9.-]*\.zip")
+
+
+class IncompatibleUpdate(ValueError):
+    """A different upgrade path is needed for this installation."""
+
+
+class BusyUpdate(ValueError):
+    """The installation must be idle before it can be changed."""
 
 
 def installed_agent(root, target):
@@ -97,7 +106,7 @@ def update_lock(root, *, background=False):
         except OSError as exc:
             if background:
                 raise BlockingIOError("Busy") from exc
-            raise ValueError("An update is already running for this installation.") from exc
+            raise BusyUpdate("An update is already running for this installation.") from exc
         yield
 
 
@@ -204,6 +213,28 @@ def drive_session(root):
     return setup._wecom_cli(root), setup._cli_env(slot)
 
 
+def drive_download_path(result, item, directory):
+    """WeCom CLI may return small JSON documents inline instead of saving a file."""
+    size = int(item["file_size"])
+    if "file_path" in result:
+        path = Path(result["file_path"])
+    else:
+        inline = result.get("file_content")
+        if (not item["file_name"].endswith(".json") or not isinstance(inline, dict)
+                or not isinstance(inline.get("content"), str)):
+            raise OSError("Unexpected WeDrive document")
+        data = inline["content"].encode("utf-8")
+        if len(data) != size:
+            raise OSError("Incomplete WeDrive document")
+        path = directory / MANIFEST
+        with path.open("xb") as f:
+            f.write(data)
+    if (path.is_symlink() or path.resolve().parent != directory.resolve()
+            or not path.is_file() or path.stat().st_size != size):
+        raise OSError("Incomplete WeDrive download")
+    return path
+
+
 def drive_file(root, filename, limit, directory):
     cooldown = safe_target(root, AUTO + "/drive-limit.json")
     if read_json(cooldown).get("until", 0) > time.time():
@@ -247,10 +278,7 @@ def drive_file(root, filename, limit, directory):
         item = max(releases, key=lambda f: version_tuple(f["file_name"][10:-5]))
     result = run("download", "--file-id", item["id"], "--output-dir", str(directory),
                  timeout=180 if limit >= DRIVE_THRESHOLD else 25)
-    path = Path(result["file_path"])
-    if path.is_symlink() or path.resolve().parent != directory.resolve() or path.stat().st_size != int(item["file_size"]):
-        raise OSError("Incomplete WeDrive download")
-    return path
+    return drive_download_path(result, item, directory)
 
 
 def receive(url, read, *, progress=None):
@@ -519,7 +547,7 @@ def gateway_guard(root):
             with Progress("正在检查并关闭旧服务"):
                 stop_installed_gateway(root)
             if not try_gateway_lock(handle):
-                raise ValueError("This installation's old gateway is still running.")
+                raise BusyUpdate("This installation's old gateway is still running.")
         yield
 
 
@@ -640,13 +668,15 @@ def finish_runtime_upgrade(root):
     if not encoded:
         return
     pending = json.loads(b64decode(encoded, validate=True))
-    with update_lock(root):
+    with update_lock(root), record_failures(root, "manual") as attempt:
         commit = read_json(safe_target(root, SOURCE_RECEIPT)).get("commit")
         if commit != pending["from"] and commit not in pending.get("alternates", []):
             return
         state = read_json(safe_target(root, STATE))
         if state.get("release") != pending["release"]:
             return
+        attempt["tag"] = pending["release"]
+        attempt["previous"] = runtime_previous(root, pending["release"])
         target = platform_target()
         key = f"{installed_agent(root, target)}/{target}"
         print("正在更新 Agent，请勿关闭窗口。" if interactive() else
@@ -656,7 +686,7 @@ def finish_runtime_upgrade(root):
         route = runtime_route(transition, commit)
         if (not route or state.get("target") != key or transition["from"] != pending["from"]
                 or key not in manifest["targets"]):
-            raise ValueError("Runtime upgrade does not match this installation.")
+            raise IncompatibleUpdate("Runtime upgrade does not match this installation.")
 
         with tempfile.TemporaryDirectory(prefix=".workshop-runtime-", dir=root) as directory:
             scratch = Path(directory)
@@ -665,6 +695,7 @@ def finish_runtime_upgrade(root):
             seen = set()
             runtime = route["payloads"][target]
             archive = scratch / "runtime.zip"
+            note(root / AUTO, "downloading", **attempt)
             download_asset(origin, runtime, manifest["assets"][runtime], archive, root=root, label="运行环境")
             stage_archive(archive, stage, lambda name: name == RUNTIME_PLAN or is_runtime_file(name), seen,
                           label="运行环境")
@@ -682,20 +713,29 @@ def finish_runtime_upgrade(root):
             (stage / STATE).write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
             with gateway_guard(root):
                 replace_files(root, stage, scratch / "backup", remove=removed)
+            note(root / AUTO, "installed", **attempt)
         print("运行环境更新完成。" if interactive() else
               f"Workshop runtime upgrade complete for {key}.", flush=True)
 
 
 def update(root, release=None, *, check=False, cached=None):
+    # Cached installs are observed by auto_start, including recovery. A read-only
+    # check must not replace the latest result of an actual update attempt.
+    with record_failures(root, "manual", enabled=not check and cached is None) as attempt:
+        return _update(root, release, check=check, cached=cached, attempt=attempt)
+
+
+def _update(root, release, *, check, cached, attempt):
     target = platform_target()
     agent = installed_agent(root, target)
     if cached is None:
         manifest, origin = release_manifest(release, root)
     else:
         manifest, origin = cached, None
+    attempt["tag"] = manifest["release"]
     key = f"{agent}/{target}"
     if key not in manifest["targets"]:
-        raise ValueError(f"There is no release asset for {key}.")
+        raise IncompatibleUpdate(f"There is no release asset for {key}.")
     assets = manifest["targets"][key]
     if not isinstance(assets, dict) or set(assets) - {"launcher", "webapp", "skills"} or not {"launcher", "webapp"} <= assets.keys():
         raise ValueError("Invalid update target.")
@@ -704,11 +744,16 @@ def update(root, release=None, *, check=False, cached=None):
         cache = safe_target(root, AUTO)
         if (cache / "undo.json").exists():
             raise ValueError("Restart to recover the interrupted program update first")
+        if skipped(cache, manifest["release"]):
+            if cached is not None:
+                raise ValueError("Skipped release")
+            print(f"Skipped after rollback: {manifest['release']}.")
+            return
         if cached is not None and not program_plan(root, manifest):
             raise ValueError("Stale update")
         installed = read_json(safe_target(root, SOURCE_RECEIPT))
         if installed.get("commit") not in manifest["compatible_hermes_commits"]:
-            raise ValueError(f"Installed Hermes {installed.get('version', 'unknown')} needs a compatible runtime package.")
+            raise IncompatibleUpdate(f"Installed Hermes {installed.get('version', 'unknown')} needs a compatible runtime package.")
         transition = manifest.get("runtime_upgrade")
         route = runtime_route(transition, installed["commit"])
         runtime_pending = bool(route)
@@ -740,6 +785,8 @@ def update(root, release=None, *, check=False, cached=None):
         print(f"Update available: {key} -> {tag} ({total:,} bytes).", flush=True)
         if check:
             return
+        if cached is None and changed:
+            note(cache, "downloading", tag, method="manual", previous=previous.get("release"))
         with tempfile.TemporaryDirectory(prefix=".workshop-stage-", dir=root) as directory:
             scratch = Path(directory)
             stage = scratch / "payload"
@@ -807,8 +854,11 @@ def update(root, release=None, *, check=False, cached=None):
             (stage / STATE).write_text(json.dumps(next_state, indent=2) + "\n", encoding="utf-8")
             if cached is None:
                 replace_files(root, stage, scratch / "backup", remove=removed_skills)
+                # On a two-step migration the launcher alone isn't a successful install.
+                note(cache, "ready" if runtime_pending else "installed", tag,
+                     method="manual", previous=previous.get("release"))
             else:
-                activate_program(root, stage, cache, tag)
+                activate_program(root, stage, cache, tag, previous.get("release"))
         if USAGE_GUIDE in replacements:
             print("Usage guide updated.")
         status = "Update ready for" if runtime_pending else "Updated"
@@ -856,13 +906,65 @@ def verify_program(manifest, *, key=None):
         raise ValueError("Program authorization expired or invalid")
 
 
-def auto_enabled(root):
+def auto_token(root):
     if not PROGRAM_KEY or safe_target(root, ".pa/off").exists():
-        return False
+        return None
     device = read_json(safe_target(root, ".pa/device.json"))
-    return bool(device.get("account") and device.get("token")
-                and device.get("platform") == platform_target()
-                and device.get("role") == installed_agent(root, platform_target()))
+    token = device.get("token")
+    if (device.get("account") and isinstance(token, str) and re.fullmatch(r"[\w-]{1,143}", token, re.ASCII)
+            and device.get("platform") == platform_target()
+            and device.get("role") == installed_agent(root, platform_target())):
+        return token
+    return None
+
+
+def policy_proof(token):
+    path = Path(__file__).resolve().parents[1] / ".pa/app/hardware.py"
+    spec = importlib.util.spec_from_file_location("workshop_policy_key", path)
+    helper = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(helper)
+    return helper.proof("program-policy", token, None)
+
+
+def program_policy(token):
+    """Only the company policy service receives the credential, never a download source."""
+    import certifi
+    import ssl
+
+    url = "https://www.langlobal-tech.com/pa/v1/program-policy"
+    request = urllib.request.Request(url, headers={"Cache-Control": "no-store"})
+    request.add_unredirected_header("Authorization", "Bearer " + token)
+    request.add_unredirected_header("X-Workshop-Proof", policy_proof(token))
+    context = ssl.create_default_context(cafile=certifi.where())
+    opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
+    with opener.open(request, timeout=2) as response:
+        if response.status != 200 or response.geturl() != url:
+            return False
+        data = response.read(4097)
+        return len(data) <= 4096 and json.loads(data).get("enabled") is True
+
+
+def program_permitted(root):
+    # A socket timeout alone does not bound DNS lookup or slow responses. Never
+    # reuse a previous approval, even if the cached package is still signed.
+    allowed = threading.Event()
+
+    def request():
+        try:
+            token = auto_token(root)
+            if token and program_policy(token) is True and auto_token(root) == token:
+                allowed.set()
+        except Exception:
+            # Pending updates stay staged when offline or on an older service.
+            pass
+
+    worker = threading.Thread(target=request, name="workshop-policy", daemon=True)
+    try:
+        worker.start()
+        worker.join(timeout=2.5)
+    except RuntimeError:
+        return False
+    return not worker.is_alive() and allowed.is_set()
 
 
 def program_plan(root, manifest):
@@ -878,10 +980,10 @@ def program_plan(root, manifest):
     transition = manifest["runtime_upgrade"]
     commit = read_json(safe_target(root, SOURCE_RECEIPT)).get("commit")
     if commit != transition["to"] or commit not in manifest["compatible_hermes_commits"]:
-        raise ValueError("Manual runtime migration required")
+        raise IncompatibleUpdate("Manual runtime migration required")
     revision = manifest.get("model_revision_by_target", {}).get(key, manifest.get("model_revision"))
     if revision != state.get("model_revision"):
-        raise ValueError("Model migration requires a manual upgrade")
+        raise IncompatibleUpdate("Model migration requires a manual upgrade")
     assets = dict(manifest["targets"][key], webapp=transition["webapp"])
     if (assets["launcher"] != "workshop-" + key.replace("/", "-") + ".zip"
             or set(assets) != set(state["assets"])
@@ -895,7 +997,7 @@ def program_plan(root, manifest):
             raise ValueError("Invalid package")
         if receipt["sha256"] != state["assets"][part]:
             if part == "skills":
-                raise ValueError("Separate skill update required")
+                raise IncompatibleUpdate("Separate skill update required")
             plan[name] = receipt
     return plan
 
@@ -912,27 +1014,116 @@ def save_json(path, data):
         scratch.unlink(missing_ok=True)
 
 
-def note(cache, status, tag=None):
+def release_label(tag):
+    if isinstance(tag, str) and re.fullmatch(r"workshop-[0-9]{4}(?:\.[0-9]{1,8}){2,5}", tag):
+        return tag
+    return None
+
+
+def runtime_previous(root, tag):
+    """A manual update can span two launcher processes. Use this only for display."""
     try:
-        save_json(cache / "status.json", dict(status=status, release=tag, time=int(time.time())))
-    except OSError:
+        info = read_json(safe_target(root, AUTO + "/status.json"))
+        if info.get("release") == tag and info.get("method") == "manual":
+            return release_label(info.get("previous"))
+    except Exception:
         pass
+    return None
+
+
+def failure_code(exc):
+    if isinstance(exc, (BusyUpdate, BlockingIOError)):
+        return "busy"
+    if isinstance(exc, IncompatibleUpdate):
+        return "incompatible"
+    if isinstance(exc, (URLError, HTTPException, TimeoutError, ConnectionError)):
+        return "network"
+    if isinstance(exc, OSError):
+        return "storage"
+    if isinstance(exc, (ValueError, KeyError, TypeError, SyntaxError, zipfile.BadZipFile)):
+        return "verify"
+    if isinstance(exc, (subprocess.SubprocessError, RuntimeError)):
+        return "install"
+    return "unknown"
+
+
+@contextmanager
+def record_failures(root, method, *, enabled=True):
+    attempt = {"method": method}
+    try:
+        yield attempt
+    except Exception as exc:
+        # A second background worker losing the lock has no result to publish.
+        if enabled and not (method == "auto" and isinstance(exc, BlockingIOError)):
+            # The native updater also consumes check_failed for background download errors.
+            status = "failed" if method == "manual" and attempt.get("tag") else "check_failed"
+            note(root / AUTO, status, error=failure_code(exc), **attempt)
+        raise
+
+
+def note(cache, status, tag=None, *, method="auto", previous=None, error=None):
+    """Best-effort diagnostics, never used to authorize or plan an update."""
+    try:
+        cache = safe_target(cache.parent, AUTO)
+        cache.mkdir(mode=0o700, exist_ok=True)
+        if previous is None and status != "installed":
+            previous = read_json(safe_target(cache.parent, STATE)).get("release")
+        record = dict(status=status, release=release_label(tag), time=int(time.time()),
+                      method=method, previous=release_label(previous))
+        if error:
+            record["error"] = error
+        if status == "installed" and record["release"]:
+            # An immediate launch can check again and replace status.json with
+            # "current". Preserve the last successful transition separately.
+            try:
+                save_json(safe_target(cache, "last-install.json"), record)
+            except Exception:
+                pass
+        save_json(safe_target(cache, "status.json"), record)
+        return record
+    except Exception:
+        pass
+
+
+def skipped(cache, tag):
+    return (tag in read_json(safe_target(cache, "skipped.json")).get("releases", [])
+            or read_json(safe_target(cache, "rejected.json")).get("release") == tag)
 
 
 def fetch_program(root, cache):
     # No lock on the installation while the network is slow.
-    with update_lock(cache, background=True):
+    with record_failures(root, "auto") as attempt, update_lock(cache, background=True):
+        if not program_permitted(root):
+            return
         manifest, origin = release_manifest(None, root)
+        tag = attempt["tag"] = manifest["release"]
         plan = program_plan(root, manifest)
-        tag = manifest["release"]
-        if not plan or read_json(cache / "rejected.json").get("release") == tag:
-            note(cache, "current" if not plan else "rejected", tag)
+        if not plan or skipped(cache, tag):
+            note(cache, "current" if not plan else "rejected", tag, error="rollback" if plan else None)
             return
         with tempfile.TemporaryDirectory(dir=cache) as directory:
             stage = Path(directory)
+            if not program_permitted(root):
+                return
+            status = safe_target(cache, "status.json")
+            try:
+                previous = read_json(status)
+            except (OSError, ValueError):
+                previous = None
+            downloading = note(cache, "downloading", tag)
             for name, receipt in plan.items():
                 download_asset(origin, name, receipt, stage / name, root=root)
-            if not auto_enabled(root) or plan != program_plan(root, manifest):
+                if not program_permitted(root):
+                    # Do not leave an interrupted transfer marked as downloading,
+                    # or replace a manual update's newer receipt.
+                    if downloading and read_json(status) == downloading:
+                        if previous:
+                            save_json(status, previous)
+                        else:
+                            status.unlink(missing_ok=True)
+                    return
+            if plan != program_plan(root, manifest):
+                # Another updater may have already finished. Do not replace its receipt.
                 return
             drop_packages(cache)
             for name, receipt in plan.items():
@@ -941,11 +1132,25 @@ def fetch_program(root, cache):
             note(cache, "ready", tag)
 
 
-def program_busy(root):
-    import psutil
+def program_busy(root, *, launcher_pid=None):
+    try:
+        import psutil
+    except ModuleNotFoundError:
+        # The small Windows setup interpreter omits psutil. Use the existing
+        # Hermes interpreter to inspect processes, excluding only this caller.
+        if os.name != "nt" or launcher_pid is not None:
+            raise
+        code = ("import sys, pathlib; sys.path.insert(0, sys.argv[1]); "
+                "import workshop_update as u; "
+                "sys.exit(int(u.program_busy(pathlib.Path.cwd(), launcher_pid=int(sys.argv[2]))))")
+        result = subprocess.run(
+            [str(safe_target(root, "hermes-runtime/python/python.exe")), "-I", "-B", "-c",
+             code, str(safe_target(root, "scripts")), str(os.getpid())],
+            cwd=root, stdin=subprocess.DEVNULL, timeout=15)
+        return result.returncode != 0
     # Never stop a gateway to upgrade the app. Wait for a clean start.
     for p in psutil.process_iter(["pid", "name"]):
-        if p.pid == os.getpid() or not any(t in (p.info["name"] or "").lower()
+        if p.pid in (os.getpid(), launcher_pid) or not any(t in (p.info["name"] or "").lower()
                                            for t in ("python", "hermes", "node", "agent-browser")):
             continue
         try:
@@ -991,10 +1196,11 @@ def recover_program(root, cache):
                 tmp = Path(directory) / "restore"
                 shutil.copy2(original, tmp)
                 os.replace(tmp, dest)
-    save_json(cache / "rejected.json", {"release": record["release"]})
+    if not record.get("manual_rollback"):
+        save_json(cache / "rejected.json", {"release": record["release"]})
     journal.unlink()
     shutil.rmtree(cache / "backup", ignore_errors=True)
-    note(cache, "rolled_back", record["release"])
+    note(cache, "rolled_back", record["release"], error="rollback")
 
 
 def probe_program(root):
@@ -1003,7 +1209,7 @@ def probe_program(root):
                    stderr=subprocess.DEVNULL, check=True, timeout=15)
 
 
-def activate_program(root, stage, cache, tag):
+def activate_program(root, stage, cache, tag, previous=None, *, manual_rollback=False):
     files = {}
     backup = cache / "backup"
     if backup.exists():
@@ -1023,9 +1229,10 @@ def activate_program(root, stage, cache, tag):
                 copy.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(dest, copy)
             progress.done += 1
-    if not auto_enabled(root) or program_busy(root):
+    if (not manual_rollback and not program_permitted(root)) or program_busy(root):
+        shutil.rmtree(backup, ignore_errors=True)
         raise BlockingIOError("Installation active")
-    save_json(cache / "undo.json", dict(release=tag, files=files))
+    save_json(cache / "undo.json", dict(release=tag, files=files, manual_rollback=manual_rollback))
     try:
         # Keep every original in place until its replacement is atomic.
         with Progress("安装更新", len(files)) as progress:
@@ -1036,13 +1243,99 @@ def activate_program(root, stage, cache, tag):
                 progress.done += 1
         with Progress("正在检查新版启动器"):
             probe_program(root)
+        if manual_rollback:
+            # Persist before committing. A crash can never leave a downgraded
+            # installation eligible for the exact release the user declined.
+            path = safe_target(cache, "skipped.json")
+            versions = set(read_json(path).get("releases", []))
+            versions.add(previous)
+            save_json(path, {"releases": sorted(versions)})
+            save_json(safe_target(cache, "rejected.json"), {"release": previous})
         (cache / "undo.json").unlink()
     except BaseException:
         with Progress("正在恢复原版本"):
             recover_program(root, cache)
         raise
     shutil.rmtree(backup, ignore_errors=True)
-    note(cache, "installed", tag)
+    if manual_rollback:
+        note(cache, "rolled_back", previous, method="manual", previous=tag, error="rollback")
+    else:
+        note(cache, "installed", tag, previous=previous)
+
+
+ROLLBACK_DOMAIN = b"Langlobal Workshop offline rollback v1\0"
+ROLLBACK_PREFIX = b"\n# WORKSHOP_ROLLBACK_DATA:"
+
+
+def rollback_plan(root):
+    # This capability has no dependency on a live server, a working TPM, or
+    # the expiry of the old automatic update. It is scoped to one upgrade.
+    import io
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    source = safe_target(root, UPDATER_SCRIPT).read_bytes()
+    encoded = source.partition(ROLLBACK_PREFIX)[2].partition(b"\n")[0].strip()
+    if not PROGRAM_KEY or not encoded:
+        raise IncompatibleUpdate("No rollback package")
+    data = b64decode(encoded, validate=True)
+    public = Ed25519PublicKey.from_public_bytes(b64decode(PROGRAM_KEY, validate=True))
+    try:
+        public.verify(data[:64], ROLLBACK_DOMAIN + data[64:])
+    except InvalidSignature as exc:
+        raise ValueError("Invalid rollback signature") from exc
+    state = read_json(safe_target(root, STATE))
+    platform_id = platform_target()
+    target = installed_agent(root, platform_id) + "/" + platform_id
+    current = state["release"]
+    source_commit = read_json(safe_target(root, SOURCE_RECEIPT)).get("commit")
+    last = read_json(safe_target(root, AUTO + "/last-install.json"))
+    with zipfile.ZipFile(io.BytesIO(data[64:])) as z:
+        meta = json.loads(z.read("index.json"))
+        previous = last.get("previous") if last.get("release") == current else None
+        tag = previous if previous in meta["versions"] else meta["default"]
+        receipt = meta["versions"][tag]
+        if (meta["from"] != current or meta["target"] != target or state["target"] != target
+                or version_tuple(tag) >= version_tuple(current)
+                or source_commit != meta["commit"] or safe_target(root, RUNTIME_PLAN).exists()
+                or state.get("model_revision") != meta["revision"]
+                or {k: v for k, v in state["assets"].items() if k != "launcher"} != meta["unchanged"]):
+            raise IncompatibleUpdate("Incompatible rollback package")
+        return current, tag, receipt, z.read(tag + ".zip")
+
+
+def rollback(root, expected=None):
+    cache = safe_target(root, AUTO)
+    cache.mkdir(mode=0o700, exist_ok=True)
+    with update_lock(cache, background=True), update_lock(root, background=True):
+        if (cache / "undo.json").exists():
+            raise BusyUpdate("Restart to recover the interrupted update")
+        current, tag, receipt, payload = rollback_plan(root)
+        if expected is not None and expected != (current, tag):
+            raise ValueError("Rollback target changed")
+        if skipped(cache, tag):
+            raise IncompatibleUpdate("Previous version was also declined")
+        target = platform_target()
+        with tempfile.TemporaryDirectory(prefix=".workshop-restore-", dir=root) as temp:
+            archive = Path(temp) / "previous.zip"
+            archive.write_bytes(payload)
+            stage = Path(temp) / "stage"
+            stage.mkdir()
+            allowed = LAUNCH_FILES[target]
+            seen = set()
+            stage_archive(archive, stage, allowed.__contains__, seen)
+            if seen != {name.casefold() for name in allowed}:
+                raise ValueError("Incomplete rollback package")
+            updater = stage / UPDATER_SCRIPT
+            for name, data in packaged_replacements(root, updater, windows=target == "win32-x64").items():
+                (stage / name).write_bytes(data)
+            state = read_json(safe_target(root, STATE))
+            state["release"] = tag
+            state["assets"]["launcher"] = receipt
+            save_json(stage / STATE, state)
+            (cache / "ready.json").unlink(missing_ok=True)
+            drop_packages(cache)
+            activate_program(root, stage, cache, tag, current, manual_rollback=True)
+        return tag
 
 
 def auto_start(root, *, fetch=False):
@@ -1050,13 +1343,12 @@ def auto_start(root, *, fetch=False):
         return 0
     cache = safe_target(root, AUTO)
     if fetch:
-        if auto_enabled(root):
+        if auto_token(root):
             try:
                 fetch_program(root, cache)
-            except BlockingIOError:
-                pass
             except Exception:
-                note(cache, "check_failed")
+                # fetch_program already recorded any failure under a fixed code.
+                pass
         return 0
     if (cache / "undo.json").exists():
         with update_lock(root):
@@ -1064,20 +1356,24 @@ def auto_start(root, *, fetch=False):
             (cache / "ready.json").unlink(missing_ok=True)
             drop_packages(cache)
         return 10
-    if not auto_enabled(root) or not safe_target(root, STATE).is_file():
+    if not auto_token(root) or not safe_target(root, STATE).is_file():
         return 0
     cache.mkdir(mode=0o700, exist_ok=True)
     ready = cache / "ready.json"
     if ready.exists():
+        tag = None
         try:
             with update_lock(cache, background=True):
+                if not program_permitted(root):
+                    return 0
                 pending = read_json(ready)
                 manifest = pending["manifest"]
+                tag = manifest.get("release") if isinstance(manifest, dict) else None
                 if (0 <= time.time() - pending["fetched"] < MAX_AGE
                         and program_plan(root, manifest)
-                        and read_json(cache / "rejected.json").get("release") != manifest["release"]):
+                        and not skipped(cache, manifest["release"])):
                     if program_busy(root):
-                        note(cache, "waiting", manifest["release"])
+                        note(cache, "waiting", tag, error="busy")
                         return 0
                     update(root, cached=manifest)
                     ready.unlink(missing_ok=True)
@@ -1087,14 +1383,14 @@ def auto_start(root, *, fetch=False):
                 drop_packages(cache)
         except BlockingIOError:
             return 0
-        except Exception:
+        except Exception as exc:
             if (cache / "undo.json").exists():
                 raise
             if (cache / "rejected.json").exists() and read_json(cache / "status.json").get("status") == "rolled_back":
                 ready.unlink(missing_ok=True)
                 drop_packages(cache)
                 return 0
-            note(cache, "invalid_cache")
+            note(cache, "invalid_cache", tag, error=failure_code(exc))
             ready.unlink(missing_ok=True)
             drop_packages(cache)
     # One short-lived worker per launch. No process or service at OS login.
@@ -1112,6 +1408,7 @@ def main():
     parser.add_argument("--release", help="approved release tag; default: latest stable release")
     parser.add_argument("--check", action="store_true", help="show the matching release without installing it")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--rollback", action="store_true", help="Restore the previous signed launcher and skip this release")
     mode.add_argument("--auto-start", action="store_true", help=argparse.SUPPRESS)
     mode.add_argument("--auto-fetch", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -1129,6 +1426,9 @@ def main():
             return 0
     try:
         root = args.root.resolve(strict=True)
+        if args.rollback:
+            print("Restored", rollback(root))
+            return 0
         update(root, args.release, check=args.check)
     except (OSError, HTTPException, ValueError, KeyError, TypeError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
         parser.exit(1, f"Workshop update failed: {exc}\n")
