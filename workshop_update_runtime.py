@@ -69,6 +69,10 @@ class IncompatibleUpdate(ValueError):
     """A different upgrade path is needed for this installation."""
 
 
+class PolicyPaused(Exception):
+    """An authenticated administrator policy explicitly paused updates."""
+
+
 class BusyUpdate(ValueError):
     """The installation must be idle before it can be changed."""
 
@@ -323,7 +327,10 @@ def company_file(root, route, filename, label, read, size=0):
         found, result = disk()
         if found:
             return result
-    request = urllib.request.Request(f"{MIRROR}/{route}", headers={"User-Agent": "Langlobal-Workshop-Updater"})
+    headers = {"User-Agent": "Langlobal-Workshop-Updater"}
+    if route == f"latest/{MANIFEST}":
+        headers["Cache-Control"] = "no-cache"
+    request = urllib.request.Request(f"{MIRROR}/{route}", headers=headers)
     opener = urllib.request.build_opener(NoRedirect())
     with Progress("公司服务器 " + label, size, download=bool(size)) as progress:
         try:
@@ -723,14 +730,14 @@ def finish_runtime_upgrade(root):
               f"Workshop runtime upgrade complete for {key}.", flush=True)
 
 
-def update(root, release=None, *, check=False, cached=None):
+def update(root, release=None, *, check=False, cached=None, required=False):
     # Cached installs are observed by auto_start, including recovery. A read-only
     # check must not replace the latest result of an actual update attempt.
     with record_failures(root, "manual", enabled=not check and cached is None) as attempt:
-        return _update(root, release, check=check, cached=cached, attempt=attempt)
+        return _update(root, release, check=check, cached=cached, attempt=attempt, required=required)
 
 
-def _update(root, release, *, check, cached, attempt):
+def _update(root, release, *, check, cached, attempt, required):
     target = platform_target()
     agent = installed_agent(root, target)
     if cached is None:
@@ -752,13 +759,16 @@ def _update(root, release, *, check, cached, attempt):
         cache = safe_target(root, AUTO)
         if (cache / "undo.json").exists():
             raise ValueError("Restart to recover the interrupted program update first")
-        if skipped(cache, manifest["release"]):
+        if not required and skipped(cache, manifest["release"]):
             if cached is not None:
                 raise ValueError("Skipped release")
             print(f"Skipped after rollback: {manifest['release']}.")
             return
-        if cached is not None and not program_plan(root, manifest):
-            raise ValueError("Stale update")
+        if cached is not None:
+            plan = program_plan(root, manifest, required=required)
+            if not plan and (not required or version_tuple(manifest["release"]) <=
+                             version_tuple(read_json(safe_target(root, STATE))["release"])):
+                raise ValueError("Stale update")
         installed = read_json(safe_target(root, SOURCE_RECEIPT))
         if installed.get("commit") not in manifest["compatible_hermes_commits"]:
             raise IncompatibleUpdate(f"Installed Hermes {installed.get('version', 'unknown')} needs a compatible runtime package.")
@@ -868,7 +878,7 @@ def _update(root, release, *, check, cached, attempt):
                 note(cache, "ready" if runtime_pending else "installed", tag,
                      method="manual", previous=previous.get("release"))
             else:
-                activate_program(root, stage, cache, tag, previous.get("release"))
+                activate_program(root, stage, cache, tag, previous.get("release"), required=required)
         if USAGE_GUIDE in replacements:
             print("Usage guide updated.")
         status = "Update ready for" if runtime_pending else "Updated"
@@ -950,12 +960,15 @@ def program_policy(token):
     opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
     with opener.open(request, timeout=2) as response:
         if response.status != 200 or response.geturl() != url:
-            return False
+            raise ValueError("Program policy unavailable")
         data = response.read(4097)
-        return len(data) <= 4096 and json.loads(data).get("enabled") is True
+        policy = json.loads(data) if len(data) <= 4096 else None
+        if not isinstance(policy, dict) or type(policy.get("enabled")) is not bool:
+            raise ValueError("Invalid program policy")
+        return policy["enabled"]
 
 
-def program_permitted(root, *, report=False):
+def program_permitted(root, *, report=False, required=False):
     # A socket timeout alone does not bound DNS lookup or slow responses. Never
     # reuse a previous approval, even if the cached package is still signed.
     allowed = threading.Event()
@@ -964,7 +977,16 @@ def program_permitted(root, *, report=False):
     def request():
         try:
             token = auto_token(root)
-            if token and program_policy(token) is True and auto_token(root) == token:
+            if not token:
+                # Fresh installations have no binding. They still require the
+                # signed stable release and cannot claim an administrator pause.
+                if required:
+                    allowed.set()
+                return
+            decision = program_policy(token)
+            if type(decision) is not bool or auto_token(root) != token:
+                raise ValueError("Unverified program policy")
+            if decision:
                 allowed.set()
         except Exception as exc:
             # Preserve the cache when offline. Only a background check reports failures.
@@ -975,6 +997,8 @@ def program_permitted(root, *, report=False):
         worker.start()
         worker.join(timeout=2.5)
     except RuntimeError:
+        if report:
+            raise
         return False
     if report:
         if worker.is_alive():
@@ -984,15 +1008,23 @@ def program_permitted(root, *, report=False):
     return not worker.is_alive() and allowed.is_set()
 
 
-def program_plan(root, manifest):
+def program_plan(root, manifest, *, required=False):
     verify_program(manifest)
-    if skipped(safe_target(root, AUTO), manifest["release"]):
+    if not required and skipped(safe_target(root, AUTO), manifest["release"]):
         return {}
     target = platform_target()
     key = f"{installed_agent(root, target)}/{target}"
     state = read_json(safe_target(root, STATE))
-    if (state.get("target") != key or key not in manifest["targets"]
-            or version_tuple(manifest["release"]) <= version_tuple(state["release"])):
+    if state.get("target") != key or key not in manifest["targets"]:
+        if required:
+            raise IncompatibleUpdate("No matching stable release")
+        return {}
+    latest, current = version_tuple(manifest["release"]), version_tuple(state["release"])
+    if latest < current:
+        if required:
+            verify_newer_install(root, state)
+        return {}
+    if latest == current and not required:
         return {}
     # Automatic updates are limited to the packaged launcher, client, manual
     # and web UI. Never silently migrate a runtime, skills or model settings.
@@ -1018,6 +1050,8 @@ def program_plan(root, manifest):
             if part == "skills":
                 raise IncompatibleUpdate("Separate skill update required")
             plan[name] = receipt
+    if required and latest == current and (plan or state["release"] != manifest["release"]):
+        raise ValueError("Installed release differs from stable manifest")
     return plan
 
 
@@ -1140,6 +1174,17 @@ def cached_plan(cache, manifest, plan):
         return False
 
 
+def latest_program(root):
+    # This is also the single feed substitution point for offline trial builds.
+    try:
+        manifest, origin = release_manifest(None, root)
+        verify_program(manifest)
+        version_tuple(manifest["release"])
+    except (TypeError, KeyError) as exc:
+        raise ValueError("Invalid stable release") from exc
+    return manifest, origin
+
+
 def fetch_program(root, cache, *, periodic=False, scheduled=False):
     # No lock on the installation while the network is slow.
     with record_failures(root, "auto") as attempt, update_lock(cache, background=True):
@@ -1157,7 +1202,7 @@ def fetch_program(root, cache, *, periodic=False, scheduled=False):
             save_json(clock, {"at": int(time.time())})
         if not program_permitted(root, report=True):
             return
-        manifest, origin = release_manifest(None, root)
+        manifest, origin = latest_program(root)
         tag = attempt["tag"] = manifest["release"]
         plan = program_plan(root, manifest)
         if skipped(cache, tag):
@@ -1306,7 +1351,7 @@ def probe_program(root):
                    stderr=subprocess.DEVNULL, check=True, timeout=15)
 
 
-def activate_program(root, stage, cache, tag, previous=None, *, manual_rollback=False):
+def activate_program(root, stage, cache, tag, previous=None, *, manual_rollback=False, required=False):
     files = {}
     backup = cache / "backup"
     if backup.exists():
@@ -1326,9 +1371,14 @@ def activate_program(root, stage, cache, tag, previous=None, *, manual_rollback=
                 copy.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(dest, copy)
             progress.done += 1
-    if (not manual_rollback and not program_permitted(root)) or program_busy(root):
+    try:
+        if required and not program_permitted(root, report=True, required=True):
+            raise PolicyPaused()
+        if (not required and not manual_rollback and not program_permitted(root)) or program_busy(root):
+            raise BlockingIOError("Installation active")
+    except Exception:
         shutil.rmtree(backup, ignore_errors=True)
-        raise BlockingIOError("Installation active")
+        raise
     save_json(cache / "undo.json", dict(release=tag, files=files, manual_rollback=manual_rollback))
     try:
         # Keep every original in place until its replacement is atomic.
@@ -1630,6 +1680,66 @@ def download_reports(root):
             worker.join(timeout=2)
 
 
+def verify_newer_install(root, state):
+    """A staged full installer may legitimately precede mirror promotion."""
+    with recovery_archive(safe_target(root, UPDATER_SCRIPT).read_bytes()) as archive:
+        index = json.loads(archive.read("index.json"))
+    if (index["from"] != state["release"] or index["target"] != state["target"]
+            or index["revision"] != state.get("model_revision")
+            or index["commit"] != read_json(safe_target(root, SOURCE_RECEIPT))["commit"]
+            or index["unchanged"] != {k: v for k, v in state["assets"].items() if k != "launcher"}
+            or not re.fullmatch(r"[0-9a-f]{64}", state["assets"]["launcher"])):
+        raise ValueError("Cannot authenticate the newer installation")
+
+
+def required_start(root, cache):
+    # Recovery must precede any network/policy decision. A restart re-enters
+    # this gate using the recovered updater before starting the application.
+    if (cache / "undo.json").exists():
+        with update_lock(cache), update_lock(root):
+            recover_program(root, cache)
+            (cache / "ready.json").unlink(missing_ok=True)
+            drop_packages(cache)
+        return 10
+    if not safe_target(root, STATE).exists():
+        # A packaged launcher carries a signed recovery index. A missing receipt
+        # there indicates a damaged installation, not a source checkout.
+        script = safe_target(root, UPDATER_SCRIPT)
+        if script.is_file() and script.read_bytes().partition(ROLLBACK_PREFIX)[2].partition(b"\n")[0].strip():
+            raise ValueError("Missing installed release receipt")
+        return 0
+    cache.mkdir(mode=0o700, exist_ok=True)
+    with update_lock(cache):
+        manifest, origin = latest_program(root)
+        tag = manifest["release"]
+        with update_lock(root):
+            if (cache / "undo.json").exists():
+                raise BusyUpdate("Recovery pending")
+            plan = program_plan(root, manifest, required=True)
+            if version_tuple(tag) <= version_tuple(read_json(safe_target(root, STATE))["release"]):
+                note(cache, "current", tag)
+                return 0
+        if not program_permitted(root, report=True, required=True):
+            raise PolicyPaused()
+        if program_busy(root):
+            raise BusyUpdate("Installation active")
+        # Ready metadata is not authorization. Reuse individual verified blobs
+        # even after a manifest refresh or an interrupted multi-file download.
+        with tempfile.TemporaryDirectory(dir=cache) as directory:
+            for name, receipt in plan.items():
+                path = safe_target(cache, receipt["sha256"] + ".zip")
+                if path.is_file() and path.stat().st_size == receipt["size"] and file_hash(path) == receipt["sha256"]:
+                    continue
+                note(cache, "downloading", tag)
+                staged = Path(directory) / name
+                download_asset(origin, name, receipt, staged, root=root)
+                os.replace(staged, path)
+        update(root, cached=manifest, required=True)
+        (cache / "ready.json").unlink(missing_ok=True)
+        drop_packages(cache)
+        return 10
+
+
 def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
     if not PROGRAM_KEY:
         return 0
@@ -1646,55 +1756,22 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
                 # fetch_program already recorded any failure under a fixed code.
                 pass
         return 0
-    if (cache / "undo.json").exists():
-        with update_lock(root):
-            recover_program(root, cache)
-            (cache / "ready.json").unlink(missing_ok=True)
-            drop_packages(cache)
-        return 10
-    if not auto_token(root) or not safe_target(root, STATE).is_file():
+    try:
+        return required_start(root, cache)
+    except PolicyPaused:
         return 0
-    cache.mkdir(mode=0o700, exist_ok=True)
-    ready = cache / "ready.json"
-    if ready.exists():
-        tag = None
-        try:
-            with update_lock(cache, background=True):
-                if not program_permitted(root):
-                    return 0
-                pending = read_json(ready)
-                manifest = pending["manifest"]
-                tag = manifest.get("release") if isinstance(manifest, dict) else None
-                if (0 <= time.time() - pending["fetched"] < MAX_AGE
-                        and program_plan(root, manifest)):
-                    if program_busy(root):
-                        note(cache, "waiting", tag, error="busy")
-                        return 0
-                    update(root, cached=manifest)
-                    ready.unlink(missing_ok=True)
-                    drop_packages(cache)
-                    return 10
-                ready.unlink(missing_ok=True)
-                drop_packages(cache)
-        except BlockingIOError:
-            return 0
-        except Exception as exc:
-            if (cache / "undo.json").exists():
-                raise
-            if (cache / "rejected.json").exists() and read_json(cache / "status.json").get("status") == "rolled_back":
-                ready.unlink(missing_ok=True)
-                drop_packages(cache)
-                return 0
-            note(cache, "invalid_cache", tag, error=failure_code(exc))
-            ready.unlink(missing_ok=True)
-            drop_packages(cache)
-    # One short-lived worker per launch. No process or service at OS login.
-    subprocess.Popen([sys.executable, "-I", "-B", str(root / UPDATER_SCRIPT),
-                      "--root", str(root), "--auto-fetch"], cwd=root,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     creationflags=0x08000000 if os.name == "nt" else 0,
-                     start_new_session=os.name != "nt")
-    return 0
+    except Exception as exc:
+        if isinstance(exc, (BusyUpdate, BlockingIOError)):
+            note(cache, "waiting", error="busy")
+        else:
+            try:
+                recovered = read_json(cache / "status.json").get("status") == "rolled_back"
+            except (OSError, ValueError, AttributeError):
+                recovered = False
+            if not recovered:
+                note(cache, "check_failed", error=failure_code(exc))
+        print("无法完成版本核验或安装更新。请关闭其他工作窗口、检查网络后重试。", file=sys.stderr)
+        return 11
 
 
 def main():
@@ -1703,7 +1780,7 @@ def main():
     parser.add_argument("--release", help="approved release tag; default: latest stable release")
     parser.add_argument("--check", action="store_true", help="show the matching release without installing it")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--rollback", action="store_true", help="Restore the previous signed launcher and skip this release")
+    mode.add_argument("--rollback", action="store_true", help="Restore the previous signed launcher during an administrator pause")
     mode.add_argument("--auto-start", action="store_true", help=argparse.SUPPRESS)
     mode.add_argument("--auto-fetch", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--periodic", action="store_true", help=argparse.SUPPRESS)
@@ -1713,18 +1790,23 @@ def main():
     if not args.root:
         parser.error("Provide the Workshop install directory as --root.")
     if args.auto_start or args.auto_fetch:
-        root = args.root.resolve(strict=True)
+        root = args.root
         try:
+            root = root.resolve(strict=True)
             return auto_start(root, fetch=args.auto_fetch, periodic=args.periodic, scheduled=args.auto_fetch)
         except Exception:
             if (root / AUTO / "undo.json").exists():
                 print("Workshop recovery pending. Close active sessions and restart.", file=sys.stderr)
                 return 11
-            print("Program update deferred. Continuing with the installed version.", file=sys.stderr)
-            return 0
+            if args.auto_fetch:
+                return 0
+            print("Workshop could not verify the required program release.", file=sys.stderr)
+            return 11
     try:
         root = args.root.resolve(strict=True)
         if args.rollback:
+            if PROGRAM_KEY and program_permitted(root, report=True, required=True):
+                raise IncompatibleUpdate("Rollback requires an authenticated administrator pause")
             print("Restored", rollback(root))
             return 0
         update(root, args.release, check=args.check)
