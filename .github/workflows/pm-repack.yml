@@ -58,6 +58,17 @@ jobs:
           for file in base/*; do
             [[ "$file" == *-full.zip || "$file" == */SHA256SUMS ]] || cp "$file" assets/
           done
+          # Latest may be delta-only. Recover omitted dependencies from its
+          # signed full base, then check each blob against Latest before use.
+          while read -r file sha; do
+            [[ "$file" =~ ^[a-zA-Z0-9._-]+\.zip$ && "$sha" =~ ^[a-f0-9]{64}$ ]]
+            if [[ ! -f "assets/$file" ]]; then
+              base_tag=$(jq -er '.full_base_releases | [.[]] | unique | select(length == 1) | first' base/workshop-update.json)
+              [[ "$base_tag" =~ ^workshop-[0-9.]+$ ]]
+              gh release download "$base_tag" -p "$file" -D assets
+              echo "$sha  assets/$file" | sha256sum --check
+            fi
+          done < <(jq -r '.assets | to_entries[] | [.key, .value.sha256] | @tsv' base/workshop-update.json)
           # Pin both public bootstrap scripts to the same reviewed workflow commit.
           for file in workshop_update.py workshop_update_runtime.py; do
             gh api "repos/$GH_REPO/contents/$file?ref=$GITHUB_SHA" -H 'Accept: application/vnd.github.raw+json' > "assets/$file"
