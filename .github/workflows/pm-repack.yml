@@ -84,6 +84,21 @@ jobs:
             echo "REBUILD_TAG=$(jq -r .tag_name draft.json)" >> "$GITHUB_ENV"
           else
             test "$(jq -r .tag_name draft.json)" = "$(jq -r .release assets/workshop-update.json)"
+            # Only backfill missing program files. The dispatch input above
+            # pins the exact manifest. No downloaded code runs on the builder.
+            while read -r file sha size; do
+              [[ "$file" =~ ^(hermes-webapp-[0-9]+|workshop-(pm|sales|resource|art)-(win32-x64|darwin-arm64))\.zip$ ]] || continue
+              [[ "$sha" =~ ^[0-9a-f]{64}$ && "$size" =~ ^[1-9][0-9]{0,8}$ && "$size" -le 134217728 ]]
+              if jq -e --arg f "$file" '.assets[] | select(.name == $f)' draft.json >/dev/null; then
+                echo "$sha  assets/$file" | sha256sum --check
+              elif [[ ! -f "assets/$file" || "$(sha256sum "assets/$file" | cut -d' ' -f1)" != "$sha" ]]; then
+                echo "Checking the company mirror for $file"
+                curl --proto '=https' -fsS --max-filesize "$size" --retry 3 --retry-all-errors \
+                  --connect-timeout 15 --max-time 480 -o "assets/$file" \
+                  "https://www.langlobal-tech.com/pa/workshop/objects/$sha.zip"
+                echo "$sha  assets/$file" | sha256sum --check
+              fi
+            done < <(jq -r '.assets | to_entries[] | [.key, .value.sha256, .value.size] | @tsv' assets/workshop-update.json)
           fi
       - name: Assemble packages without executing any downloaded package
         env:
