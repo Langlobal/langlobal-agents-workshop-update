@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.23.2](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.2) · Hermes Agent 1.0.7 · Python 3.14 · [Full installer build for 2026.12.22.10](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51073636687)
+[Work edition 2026.12.23.3](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.3) · Hermes Agent 1.0.7 · Python 3.14 · [Full installer build for 2026.12.22.10](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51073636687)
 
 This release is an incremental update. Keep your current work folder when upgrading. For a new installation, download the 2026.12.22.10 package. After approval and sign-in, let the update download in the background, then quit the Agent completely and reopen it to install the update.
 
@@ -52,7 +52,7 @@ When you double-click **setup.command**, Terminal may ask to move a fresh instal
 
 The launcher will not overwrite an existing folder. If you have used this installation before or a folder with the same name already exists at the destination, close the WeCom connection and quit the Agent completely. Make a backup. In Finder, move the **entire installation folder, including hidden files**, to an unused location in your home folder. Avoid merging or replacing folders. From then on, double-click **setup.command** in the new location.
 
-**Reasoning effort defaults to High** (`high`). Updates preserve a saved effort level, disabled thinking and per-model preferences. If you still see Max, select the level next to the model in the composer to change it. Available levels depend on the model.
+**Reasoning effort defaults to High** (`high`). Select the level next to the model in the composer to change it. Direct connections to DeepSeek Flash or V4 Pro offer Low, High and Max. Updates preserve your preferences. Med→High means you selected Medium and the provider is expected to use High. Other routes use the levels reported by the provider.
 
 Both the full packages and incremental updates include the new handbook. Open **使用说明.html** in the installation folder after installation or update.
 
@@ -80,42 +80,42 @@ For tasks started in the private chat, review the full command before replying w
 
 <!-- workshop:updates -->
 
-**Automatic updates.** Upgrade versions before 2026.12.22.4 manually once. Starting with 2026.12.22.4, approved, signed-in installations download compatible signed updates in the background at startup. Finish your work, close the WeCom connection window if open, then quit the Agent. Updates install at the next launch. Reconnect WeCom if you use private chat. Follow manual upgrade instructions for runtime or model configuration changes.
+**Automatic updates.** Upgrade versions before 2026.12.22.4 manually once. Starting with 2026.12.22.4, approved, signed-in installations download compatible signed updates in the background at startup. Clients with background checks also look for updates about every 15 minutes while running. The Agent requests one system notification per downloaded version. Finish your work, close the WeCom connection window if open, then quit the Agent. Updates install at the next launch. Reconnect WeCom if you use private chat. Follow manual upgrade instructions for runtime or model configuration changes.
 
 **Update settings.** Administrators can pause or resume automatic updates in **Devices and updates**. Under **Advanced settings**, they can control program and skill updates separately for the company, each department and individual devices. A pause at any level applies to its entire scope. Resuming the main switch preserves these settings. Program controls take effect starting with 2026.12.23.1. Older clients still follow their previous rules. If the new client cannot reach the company service, it defers automatic installation. Manual upgrades remain available.
 
 **Download sources.** Initial installation and upgrades from earlier versions may require access to GitHub. Once installed, this version checks the company server first for manifests and small files. Large files use a linked WeDrive account first. The company server also works without WeDrive. The window shows progress and retries. If verification fails, stop and contact an administrator.
 
-**Manual upgrade.** Finish active tasks and back up the entire folder, including hidden files. Upgrade dedicated work folders only. Open **Manual update prompt** (**Update prompt** on older versions), verify the department and target release, send the prompt, then reopen the launcher when the update finishes. GitHub Latest now points to work edition 2026.12.23.2. Extracting a fresh copy does not migrate local conversations or files.
+**Manual upgrade.** Finish active tasks and back up the entire folder, including hidden files. Upgrade dedicated work folders only. Open **Manual update prompt** (**Update prompt** on older versions), verify the department and target release, send the prompt, then reopen the launcher when the update finishes. GitHub Latest now points to work edition 2026.12.23.3. Extracting a fresh copy does not migrate local conversations or files.
 
-**One-click rollback.** Close other tasks, choose **Restore** at the bottom of the startup page and reopen the launcher. Each installation can roll back once per release. You can retry a failed attempt. After a successful restore, you keep your chats, files, settings and device access. The client skips the release you left. Rollback becomes available again after a newer update.
+**One-click rollback.** Close other tasks, choose **Restore** at the bottom of the startup page and reopen the launcher. This option appears when the previous installation can be verified. It restores the previous launcher and interface while keeping your chats, files, settings and device access. You can retry a failed restore. After a successful restore, you cannot roll back again until you upgrade. Future updates skip all releases you rolled back from.
 
 **Skill updates.** Each installation receives skills for its department and platform. When enabled, updates install at the first approved launch or a later full restart. During active work the Agent only checks and downloads. If local edits conflict, the original files are preserved. Contact your administrator for help. Scripts and dependencies ship with program updates.
 
 <!-- /workshop:updates -->
 
 <details>
-<summary>Administrator commands to upgrade an existing installation to 2026.12.23.2</summary>
+<summary>Administrator commands to upgrade an existing installation to 2026.12.23.3</summary>
 
 Use these commands only if the built-in updater supports the company download service. For earlier versions, use the legacy upgrade prompt below. Exit the application, back up the full folder and verify the department and target. Run the pair for your platform from the old installation directory. The first line checks the update and the second applies it.
 
 **Apple silicon Mac**
 
 ```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.2 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.2
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.3 --check
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.3
 ```
 
 **Windows x64 · PowerShell**
 
 ```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.2 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.2
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.3 --check
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.3
 ```
 
 </details>
 
-Finish active tasks, choose **New chat**, then **Insert full prompt**. You can also open **Manual update prompt** (**Update prompt** on earlier versions) from the sidebar and select **Insert into chat**. Review the message before sending it.
+Finish active tasks, select the double-arrow icon at the top of the chat sidebar and choose **Insert into chat**. In the classic interface, choose **Insert full prompt** in a new chat. Review the message before sending it.
 
 ![Update controls and High reasoning effort next to the model](docs/chat-en.png)
 
@@ -136,7 +136,7 @@ Preserve conversations, knowledge bases, custom skills and settings. Report the 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.23.2`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.23.3`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
 
 ## Department features
 

@@ -218,7 +218,6 @@ from pathlib import Path
 import io
 import sys
 source, package = map(Path, sys.argv[1:3])
-embedding_enabled = sys.argv[3] in {'art', 'sales'}
 sys.path.insert(0, str(package))
 import setup_config as setup
 config = None
@@ -236,6 +235,7 @@ if old.is_file():
         print('The legacy settings file was retained in the original installation.')
 setup.SECRETS_PATH = str(source / setup.SECRETS_FILENAME)
 saved = setup.read_secret_file()
+# Keep old secrets available for rollback without enabling the retired plugin.
 keys = {setup.LLM_API_KEY_ENV, 'OPENAI_API_KEY', 'DEEPSEEK_API_KEY', 'EMBED_API_KEY', 'EMBED_BASE_URL'}
 data = package / 'data'
 dotenv_path = data / '.env'
@@ -243,15 +243,10 @@ snapshot = setup.snapshot_file(dotenv_path)
 dotenv_text, _ = setup.decode_dotenv(snapshot or b'')
 dotenv = setup.dotenv_values(stream=io.StringIO(dotenv_text), interpolate=False)
 credentials = {k: v for k, v in saved.items() if k in keys and v and not dotenv.get(k)}
-if embedding_enabled and (dotenv.get('EMBED_API_KEY') or credentials.get('EMBED_API_KEY')):
-    if config is None:
-        template = data / 'config.yaml'
-        config = setup.yaml.safe_load((template if template.exists() else package / 'content/config.yaml').read_text())
-    setup._enable_embedding_passthrough(config)
 setup.CONFIG_PATH = str(data / 'config.yaml')
 setup.SECRETS_PATH = str(data / setup.SECRETS_FILENAME)
 setup.save_setup(config, credentials, dotenv_path, snapshot)
-''', str(source), str(installed), role], env=env, cwd=installed)
+''', str(source), str(installed)], env=env, cwd=installed)
     if completed.returncode:
         raise ValueError("The new installation could not read the saved settings. The original folder is intact.")
 

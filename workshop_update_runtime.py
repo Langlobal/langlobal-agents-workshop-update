@@ -7,6 +7,7 @@ from contextlib import contextmanager
 import errno
 import hashlib
 import importlib.util
+import io
 from http.client import HTTPException, IncompleteRead
 import json
 import os
@@ -411,7 +412,7 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
 
 
-def download_asset(origin, name, receipt, destination, *, root=None, label="更新包"):
+def download_asset(origin, name, receipt, destination, *, root=None, label="更新包", on_bytes=None):
     if not ASSET.fullmatch(name):
         raise ValueError("Invalid Workshop release asset name.")
     company = origin.startswith(MIRROR + "/")
@@ -424,6 +425,8 @@ def download_asset(origin, name, receipt, destination, *, root=None, label="更�
                 if remaining < 0:
                     raise ValueError("Download exceeds published size")
                 output.write(data)
+                if on_bytes:
+                    on_bytes(receipt["size"] - remaining)
                 if progress:
                     progress.done += len(data)
             if remaining and company:
@@ -675,6 +678,8 @@ def finish_runtime_upgrade(root):
         state = read_json(safe_target(root, STATE))
         if state.get("release") != pending["release"]:
             return
+        if skipped(safe_target(root, AUTO), pending["release"]):
+            raise IncompatibleUpdate("Skipped runtime release")
         attempt["tag"] = pending["release"]
         attempt["previous"] = runtime_previous(root, pending["release"])
         target = platform_target()
@@ -729,6 +734,9 @@ def _update(root, release, *, check, cached, attempt):
     target = platform_target()
     agent = installed_agent(root, target)
     if cached is None:
+        if release and skipped(safe_target(root, AUTO), release):
+            print(f"Skipped after rollback: {release}.")
+            return
         manifest, origin = release_manifest(release, root)
     else:
         manifest, origin = cached, None
@@ -845,12 +853,14 @@ def _update(root, release, *, check, cached, attempt):
             replacements = packaged_replacements(root, updater, windows=target == "win32-x64")
             for name, content in replacements.items():
                 (stage / name).write_bytes(content)
-            next_state = {"release": tag, "target": key, "assets": digests}
+            next_state = {"release": tag, "target": key, "assets": digests, "rollback": None}
             revision = manifest.get("model_revision_by_target", {}).get(
                 key, manifest.get("model_revision") or previous.get("model_revision"),
             )
             if revision:
                 next_state["model_revision"] = revision
+            if "launcher" in changed and not runtime_pending:
+                snapshot_launcher(root, stage, previous, next_state, updater)
             (stage / STATE).write_text(json.dumps(next_state, indent=2) + "\n", encoding="utf-8")
             if cached is None:
                 replace_files(root, stage, scratch / "backup", remove=removed_skills)
@@ -874,6 +884,7 @@ def _update(root, release, *, check, cached, attempt):
 # signing keys cannot authorize executable updates.
 PROGRAM_KEY = ""
 AUTO = ".workshop-auto"
+SNAPSHOT = AUTO + "/previous.zip"
 AUTO_DOMAIN = b"Langlobal Workshop program release v1\0"
 MAX_AGE = 86400
 
@@ -944,19 +955,20 @@ def program_policy(token):
         return len(data) <= 4096 and json.loads(data).get("enabled") is True
 
 
-def program_permitted(root):
+def program_permitted(root, *, report=False):
     # A socket timeout alone does not bound DNS lookup or slow responses. Never
     # reuse a previous approval, even if the cached package is still signed.
     allowed = threading.Event()
+    failures = []
 
     def request():
         try:
             token = auto_token(root)
             if token and program_policy(token) is True and auto_token(root) == token:
                 allowed.set()
-        except Exception:
-            # Pending updates stay staged when offline or on an older service.
-            pass
+        except Exception as exc:
+            # Preserve the cache when offline. Only a background check reports failures.
+            failures.append(exc)
 
     worker = threading.Thread(target=request, name="workshop-policy", daemon=True)
     try:
@@ -964,11 +976,18 @@ def program_permitted(root):
         worker.join(timeout=2.5)
     except RuntimeError:
         return False
+    if report:
+        if worker.is_alive():
+            raise TimeoutError("Program policy unavailable")
+        if failures:
+            raise failures[0]
     return not worker.is_alive() and allowed.is_set()
 
 
 def program_plan(root, manifest):
     verify_program(manifest)
+    if skipped(safe_target(root, AUTO), manifest["release"]):
+        return {}
     target = platform_target()
     key = f"{installed_agent(root, target)}/{target}"
     state = read_json(safe_target(root, STATE))
@@ -1061,7 +1080,7 @@ def record_failures(root, method, *, enabled=True):
         raise
 
 
-def note(cache, status, tag=None, *, method="auto", previous=None, error=None):
+def note(cache, status, tag=None, *, method="auto", previous=None, error=None, percent=None):
     """Best-effort diagnostics, never used to authorize or plan an update."""
     try:
         cache = safe_target(cache.parent, AUTO)
@@ -1070,6 +1089,8 @@ def note(cache, status, tag=None, *, method="auto", previous=None, error=None):
             previous = read_json(safe_target(cache.parent, STATE)).get("release")
         record = dict(status=status, release=release_label(tag), time=int(time.time()),
                       method=method, previous=release_label(previous))
+        if status == "downloading" and percent is not None:
+            record["percent"] = percent
         if error:
             record["error"] = error
         if status == "installed" and record["release"]:
@@ -1085,35 +1106,99 @@ def note(cache, status, tag=None, *, method="auto", previous=None, error=None):
         pass
 
 
+def skipped_versions(cache):
+    entries = read_json(safe_target(cache, "skipped.json")).get("releases", [])
+    if not isinstance(entries, list) or not all(release_label(tag) for tag in entries):
+        raise ValueError("Invalid skipped releases")
+    versions = set(entries)
+    old = read_json(safe_target(cache, "rejected.json")).get("release")
+    if release_label(old):
+        versions.add(old)
+    return versions
+
+
 def skipped(cache, tag):
-    return (tag in read_json(safe_target(cache, "skipped.json")).get("releases", [])
-            or read_json(safe_target(cache, "rejected.json")).get("release") == tag)
+    return tag in skipped_versions(cache)
 
 
-def fetch_program(root, cache):
+def record_skip(cache, destination, tag):
+    versions = skipped_versions(cache)
+    versions.add(tag)
+    destination.mkdir(mode=0o700, exist_ok=True)
+    save_json(safe_target(destination, "skipped.json"), {"releases": sorted(versions)})
+    save_json(safe_target(destination, "rejected.json"), {"release": tag})
+
+
+def cached_plan(cache, manifest, plan):
+    """Only reuse complete, verified files for the exact authenticated manifest."""
+    try:
+        pending = read_json(safe_target(cache, "ready.json"))
+        return (pending.get("manifest") == manifest
+                and all(file_hash(safe_target(cache, r["sha256"] + ".zip")) == r["sha256"]
+                        for r in plan.values()))
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def fetch_program(root, cache, *, periodic=False, scheduled=False):
     # No lock on the installation while the network is slow.
     with record_failures(root, "auto") as attempt, update_lock(cache, background=True):
-        if not program_permitted(root):
+        if (cache / "undo.json").exists():
+            return
+        if scheduled:
+            clock = safe_target(cache, "poll.json")
+            if periodic:
+                try:
+                    last = read_json(clock).get("at", 0)
+                    if 0 <= time.time() - last < 840:
+                        return
+                except (ValueError, TypeError, AttributeError):
+                    pass
+            save_json(clock, {"at": int(time.time())})
+        if not program_permitted(root, report=True):
             return
         manifest, origin = release_manifest(None, root)
         tag = attempt["tag"] = manifest["release"]
         plan = program_plan(root, manifest)
-        if not plan or skipped(cache, tag):
-            note(cache, "current" if not plan else "rejected", tag, error="rollback" if plan else None)
+        if skipped(cache, tag):
+            note(cache, "rejected", tag, error="rollback")
+            return
+        if not plan:
+            note(cache, "current", tag)
+            return
+        if cached_plan(cache, manifest, plan):
+            if program_permitted(root, report=True):
+                # Refresh the 24-hour offline window only after a live check.
+                save_json(cache / "ready.json", dict(fetched=time.time(), manifest=manifest))
+                note(cache, "ready", tag)
+                return tag
             return
         with tempfile.TemporaryDirectory(dir=cache) as directory:
             stage = Path(directory)
-            if not program_permitted(root):
+            if not program_permitted(root, report=True):
                 return
             status = safe_target(cache, "status.json")
             try:
                 previous = read_json(status)
             except (OSError, ValueError):
                 previous = None
-            downloading = note(cache, "downloading", tag)
+            total = sum(r["size"] for r in plan.values())
+            done = 0
+            last = time.monotonic()
+            downloading = note(cache, "downloading", tag, percent=0)
+
+            def progress(count):
+                nonlocal last, downloading
+                now = time.monotonic()
+                if now - last >= 3:
+                    last = now
+                    downloading = note(cache, "downloading", tag,
+                                       percent=min(99, (done + count) * 100 // total))
+
             for name, receipt in plan.items():
-                download_asset(origin, name, receipt, stage / name, root=root)
-                if not program_permitted(root):
+                download_asset(origin, name, receipt, stage / name, root=root, on_bytes=progress)
+                done += receipt["size"]
+                if not program_permitted(root, report=True):
                     # Do not leave an interrupted transfer marked as downloading,
                     # or replace a manual update's newer receipt.
                     if downloading and read_json(status) == downloading:
@@ -1125,11 +1210,21 @@ def fetch_program(root, cache):
             if plan != program_plan(root, manifest):
                 # Another updater may have already finished. Do not replace its receipt.
                 return
-            drop_packages(cache)
+            # Publish the pointer last. Interrupted staging leaves the old plan usable.
+            keep = set()
             for name, receipt in plan.items():
-                os.replace(stage / name, cache / (receipt["sha256"] + ".zip"))
-            save_json(cache / "ready.json", dict(fetched=time.time(), manifest=manifest))
+                path = safe_target(cache, receipt["sha256"] + ".zip")
+                os.replace(stage / name, path)
+                keep.add(path)
+            save_json(safe_target(cache, "ready.json"), dict(fetched=time.time(), manifest=manifest))
             note(cache, "ready", tag)
+            for path in cache.glob("*.zip"):
+                if path not in keep and re.fullmatch(r"[0-9a-f]{64}\.zip", path.name):
+                    try:
+                        path.unlink()
+                    except OSError:
+                        pass
+            return tag
 
 
 def program_busy(root, *, launcher_pid=None):
@@ -1171,7 +1266,9 @@ def drop_packages(cache):
 
 
 def program_path(name):
-    return (name in LAUNCH_FILES[platform_target()] or name in (USAGE_GUIDE, STATE)
+    return (name in LAUNCH_FILES[platform_target()]
+            or name in (USAGE_GUIDE, STATE, SNAPSHOT, AUTO + "/skipped.json", AUTO + "/rejected.json")
+            or (name == WINDOWS_STARTER and platform_target() == "win32-x64")
             or name.startswith(WEBAPP))
 
 
@@ -1197,7 +1294,7 @@ def recover_program(root, cache):
                 shutil.copy2(original, tmp)
                 os.replace(tmp, dest)
     if not record.get("manual_rollback"):
-        save_json(cache / "rejected.json", {"release": record["release"]})
+        record_skip(cache, cache, record["release"])
     journal.unlink()
     shutil.rmtree(cache / "backup", ignore_errors=True)
     note(cache, "rolled_back", record["release"], error="rollback")
@@ -1243,14 +1340,6 @@ def activate_program(root, stage, cache, tag, previous=None, *, manual_rollback=
                 progress.done += 1
         with Progress("正在检查新版启动器"):
             probe_program(root)
-        if manual_rollback:
-            # Persist before committing. A crash can never leave a downgraded
-            # installation eligible for the exact release the user declined.
-            path = safe_target(cache, "skipped.json")
-            versions = set(read_json(path).get("releases", []))
-            versions.add(previous)
-            save_json(path, {"releases": sorted(versions)})
-            save_json(safe_target(cache, "rejected.json"), {"release": previous})
         (cache / "undo.json").unlink()
     except BaseException:
         with Progress("正在恢复原版本"):
@@ -1267,40 +1356,165 @@ ROLLBACK_DOMAIN = b"Langlobal Workshop offline rollback v1\0"
 ROLLBACK_PREFIX = b"\n# WORKSHOP_ROLLBACK_DATA:"
 
 
-def rollback_plan(root):
-    # This capability has no dependency on a live server, a working TPM, or
-    # the expiry of the old automatic update. It is scoped to one upgrade.
-    import io
+def recovery_archive(source, *, key=None):
+    """Open only recovery data signed independently of automatic update expiry."""
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-    source = safe_target(root, UPDATER_SCRIPT).read_bytes()
     encoded = source.partition(ROLLBACK_PREFIX)[2].partition(b"\n")[0].strip()
-    if not PROGRAM_KEY or not encoded:
+    if not encoded:
         raise IncompatibleUpdate("No rollback package")
     data = b64decode(encoded, validate=True)
-    public = Ed25519PublicKey.from_public_bytes(b64decode(PROGRAM_KEY, validate=True))
+    public = Ed25519PublicKey.from_public_bytes(b64decode(key or PROGRAM_KEY or MIRROR_KEY, validate=True))
     try:
         public.verify(data[:64], ROLLBACK_DOMAIN + data[64:])
     except InvalidSignature as exc:
         raise ValueError("Invalid rollback signature") from exc
+    return zipfile.ZipFile(io.BytesIO(data[64:]))
+
+
+def launcher_digest(files, platform_id):
+    """Canonical digest independent of ZIP dates, ordering and filesystem modes."""
+    if set(files) != set(LAUNCH_FILES[platform_id]):
+        raise ValueError("Unexpected launcher files")
+    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
+    return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
+
+
+def capture_legacy_install(root):
+    """Old auto-installers probe the new launcher before deleting their backup."""
+    journal = read_json(safe_target(root, AUTO + "/undo.json"))
+    state_path = safe_target(root, STATE)
+    state = read_json(state_path)
+    if ("rollback" in state or journal.get("manual_rollback") or not state.get("release")
+            or journal.get("release") != state["release"]):
+        return
+    backup = safe_target(root, AUTO + "/backup/" + STATE)
+    expected = journal["files"].get(STATE)
+    if not expected or file_hash(backup) != expected:
+        raise IncompatibleUpdate("Cannot verify the previous installation receipt")
+    previous = read_json(backup)
+    tag = previous["release"]
+    receipt = previous["assets"]["launcher"]
+    if (previous["target"] != state["target"] or version_tuple(tag) >= version_tuple(state["release"])):
+        raise IncompatibleUpdate("Invalid legacy transition")
+    state["rollback"] = {"release": tag, "launcher": receipt}
+    save_json(state_path, state)
+
+
+def snapshot_launcher(root, stage, previous, next_state, updater):
+    # Record the actual transition in the same transaction as the release receipt.
+    # Diagnostics can be lost or overwritten by background checks.
+    tag = previous.get("release")
+    if (not tag or previous.get("target") != next_state["target"]
+            or not previous.get("assets", {}).get("launcher")):
+        return
+    receipt = previous["assets"]["launcher"]
+    next_state["rollback"] = {"release": tag, "launcher": receipt}
+    source = updater.read_bytes()
+    if not source.partition(ROLLBACK_PREFIX)[2].partition(b"\n")[0].strip():
+        return  # Earlier launchers have no signed recovery index.
+    with recovery_archive(source) as archive:
+        meta = json.loads(archive.read("index.json"))
+    if "snapshots" not in meta:
+        return
+    if meta["from"] != next_state["release"] or meta["target"] != next_state["target"]:
+        raise IncompatibleUpdate("Wrong recovery package")
+    if tag in meta["versions"]:
+        if meta["versions"][tag] != receipt:
+            raise IncompatibleUpdate("Unexpected previous release")
+        return
+    entry = meta["snapshots"].get(tag)
+    if not entry or entry["launcher"] != receipt:
+        raise IncompatibleUpdate("Cannot verify the installed release for rollback")
+    platform_id = platform_target()
+    files = {n: safe_target(root, n).read_bytes() for n in LAUNCH_FILES[platform_id]}
+    if launcher_digest(files, platform_id) != entry["digest"]:
+        raise IncompatibleUpdate("Installed launcher differs from the signed release")
+    dest = stage / SNAPSHOT
+    dest.parent.mkdir(exist_ok=True)
+    with zipfile.ZipFile(dest, "x", zipfile.ZIP_DEFLATED) as z:
+        for name, data in files.items():
+            item = zipfile.ZipInfo(name)
+            item.external_attr = (0o755 if name == "setup.command" else 0o644) << 16
+            z.writestr(item, data, compress_type=zipfile.ZIP_DEFLATED)
+
+
+def verified_snapshot(root, entry):
+    # Also check on restore. The local ZIP is not itself a trust anchor.
+    path = safe_target(root, SNAPSHOT)
+    if path.stat().st_size > 128 * 1024**2:
+        raise ValueError("Recovery package too large")
+    raw = path.read_bytes()
+    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+        names = archive.namelist()
+        allowed = LAUNCH_FILES[platform_target()]
+        if sorted(names) != sorted(allowed) or sum(i.file_size for i in archive.infolist()) > 128 * 1024**2:
+            raise ValueError("Invalid recovery files")
+        digest = launcher_digest({n: archive.read(n) for n in names}, platform_target())
+        if digest != entry["digest"]:
+            raise ValueError("Recovery files differ from the signed release")
+    return raw
+
+
+def stage_previous_webapp(root, stage, data):
+    # The signed patch contains only overwritten files. Verify the retained
+    # assets too, before changing either the launcher or the release receipt.
+    with zipfile.ZipFile(io.BytesIO(data)) as patch:
+        files = json.loads(patch.read("inventory.json"))
+        if WEBAPP + "index.html" not in files:
+            raise ValueError("Missing rollback Webapp entry point")
+        for name, digest in files.items():
+            if not name.startswith(WEBAPP):
+                raise ValueError("Unexpected rollback Webapp member")
+            installed = safe_target(root, name)
+            if name not in patch.NameToInfo:
+                if file_hash(installed) != digest:
+                    raise IncompatibleUpdate("Previous Webapp assets unavailable")
+                continue
+            content = patch.read(name)
+            if hashlib.sha256(content).hexdigest() != digest:
+                raise ValueError("Invalid rollback Webapp content")
+            if stage is not None:
+                dest = safe_target(stage, name)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                with dest.open("xb") as output:
+                    output.write(content)
+
+
+def rollback_plan(root, *, stage=None):
     state = read_json(safe_target(root, STATE))
     platform_id = platform_target()
     target = installed_agent(root, platform_id) + "/" + platform_id
     current = state["release"]
+    if "rollback" in state:
+        prior = state["rollback"] or {}
+        tag = prior.get("release")
+    else:
+        # Only transition-era installers rely on last-install.json. Never infer
+        # the previous version from a base installer or the public release order.
+        last = read_json(safe_target(root, AUTO + "/last-install.json"))
+        tag = last.get("previous") if last.get("status") == "installed" and last.get("release") == current else None
+    declined = skipped_versions(safe_target(root, AUTO))
+    if (not release_label(tag) or version_tuple(tag) >= version_tuple(current)
+            or tag in declined or current in declined):
+        raise IncompatibleUpdate("No eligible previous installation")
     source_commit = read_json(safe_target(root, SOURCE_RECEIPT)).get("commit")
-    last = read_json(safe_target(root, AUTO + "/last-install.json"))
-    with zipfile.ZipFile(io.BytesIO(data[64:])) as z:
+    with recovery_archive(safe_target(root, UPDATER_SCRIPT).read_bytes()) as z:
         meta = json.loads(z.read("index.json"))
-        previous = last.get("previous") if last.get("release") == current else None
-        tag = previous if previous in meta["versions"] else meta["default"]
-        receipt = meta["versions"][tag]
         if (meta["from"] != current or meta["target"] != target or state["target"] != target
-                or version_tuple(tag) >= version_tuple(current)
                 or source_commit != meta["commit"] or safe_target(root, RUNTIME_PLAN).exists()
                 or state.get("model_revision") != meta["revision"]
                 or {k: v for k, v in state["assets"].items() if k != "launcher"} != meta["unchanged"]):
             raise IncompatibleUpdate("Incompatible rollback package")
-        return current, tag, receipt, z.read(tag + ".zip")
+        entry = meta.get("snapshots", {}).get(tag)
+        receipt = entry["launcher"] if entry else meta["versions"].get(tag)
+        if not receipt or ("rollback" in state and receipt != prior.get("launcher")):
+            raise IncompatibleUpdate("Exact previous version unavailable")
+        payload = verified_snapshot(root, entry) if entry else z.read(tag + ".zip")
+        webapp = meta.get("webapps", {}).get(tag)
+        if webapp:
+            stage_previous_webapp(root, stage, z.read(f"webapp/{webapp}.zip"))
+        return current, tag, receipt, payload, webapp
 
 
 def rollback(root, expected=None):
@@ -1309,43 +1523,93 @@ def rollback(root, expected=None):
     with update_lock(cache, background=True), update_lock(root, background=True):
         if (cache / "undo.json").exists():
             raise BusyUpdate("Restart to recover the interrupted update")
-        current, tag, receipt, payload = rollback_plan(root)
-        if expected is not None and expected != (current, tag):
-            raise ValueError("Rollback target changed")
-        if skipped(cache, tag):
-            raise IncompatibleUpdate("Previous version was also declined")
         target = platform_target()
         with tempfile.TemporaryDirectory(prefix=".workshop-restore-", dir=root) as temp:
-            archive = Path(temp) / "previous.zip"
-            archive.write_bytes(payload)
             stage = Path(temp) / "stage"
             stage.mkdir()
+            current, tag, receipt, payload, webapp = rollback_plan(root, stage=stage)
+            if expected is not None and expected != (current, tag):
+                raise ValueError("Rollback target changed")
+            archive = Path(temp) / "previous.zip"
+            archive.write_bytes(payload)
             allowed = LAUNCH_FILES[target]
             seen = set()
             stage_archive(archive, stage, allowed.__contains__, seen)
             if seen != {name.casefold() for name in allowed}:
                 raise ValueError("Incomplete rollback package")
+            if target.startswith("darwin-"):
+                (stage / "setup.command").chmod(0o755)
             updater = stage / UPDATER_SCRIPT
             for name, data in packaged_replacements(root, updater, windows=target == "win32-x64").items():
                 (stage / name).write_bytes(data)
             state = read_json(safe_target(root, STATE))
             state["release"] = tag
+            state["rollback"] = None  # This transition has been consumed.
             state["assets"]["launcher"] = receipt
+            if webapp:
+                state["assets"]["webapp"] = webapp
             save_json(stage / STATE, state)
+            # The skip ledger and release receipt commit or recover together.
+            record_skip(cache, stage / AUTO, current)
             (cache / "ready.json").unlink(missing_ok=True)
             drop_packages(cache)
             activate_program(root, stage, cache, tag, current, manual_rollback=True)
         return tag
 
 
-def auto_start(root, *, fetch=False):
+def restart_notice(tag):
+    version = release_label(tag)
+    if not version:
+        return
+    message = f"{version[9:]} 已下载。完成工作后请完整退出 Agent，下次启动时自动安装。"
+    if os.name == "nt":
+        # Use the system notification area. Never take focus or restart the gateway.
+        script = (
+            "Add-Type -AssemblyName System.Windows.Forms;"
+            "$n = New-Object System.Windows.Forms.NotifyIcon;"
+            "try { $n.Icon = [System.Drawing.SystemIcons]::Information; $n.Visible = $true;"
+            "$n.ShowBalloonTip(8000, 'Langlobal Agent', $env:WORKSHOP_NOTICE, 'Info');"
+            "Start-Sleep -Seconds 10 } finally { $n.Dispose() }"
+        )
+        command = [os.path.join(os.environ["SystemRoot"], "System32", "WindowsPowerShell",
+                                "v1.0", "powershell.exe"), "-NoProfile", "-NonInteractive", "-Command", script]
+    elif sys.platform == "darwin":
+        command = ["/usr/bin/osascript", "-e",
+                   'display notification (system attribute "WORKSHOP_NOTICE") with title "Langlobal Agent"']
+    else:
+        return
+    # Do not keep Python in the portable directory during the Windows balloon.
+    # A user reopening the launcher immediately must not see a busy downloader.
+    subprocess.Popen(command, env=dict(os.environ, WORKSHOP_NOTICE=message),
+                     cwd=Path.home(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+
+def notify_ready(root, cache, tag):
+    # Per-installation, once per release. Never hold the update lock during OS calls.
+    try:
+        with update_lock(cache, background=True):
+            path = safe_target(cache, "notified.json")
+            if (not auto_token(root) or read_json(path).get("release") == tag
+                    or read_json(safe_target(cache, "ready.json")).get("manifest", {}).get("release") != tag):
+                return
+            save_json(path, {"release": tag})
+        restart_notice(tag)
+    except Exception:
+        pass  # Notification preferences and OS errors cannot turn a download into a failure.
+
+
+def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
     if not PROGRAM_KEY:
         return 0
     cache = safe_target(root, AUTO)
     if fetch:
         if auto_token(root):
             try:
-                fetch_program(root, cache)
+                cache.mkdir(mode=0o700, exist_ok=True)
+                tag = fetch_program(root, cache, periodic=periodic, scheduled=scheduled)
+                if scheduled and tag:
+                    notify_ready(root, cache, tag)
             except Exception:
                 # fetch_program already recorded any failure under a fixed code.
                 pass
@@ -1370,8 +1634,7 @@ def auto_start(root, *, fetch=False):
                 manifest = pending["manifest"]
                 tag = manifest.get("release") if isinstance(manifest, dict) else None
                 if (0 <= time.time() - pending["fetched"] < MAX_AGE
-                        and program_plan(root, manifest)
-                        and not skipped(cache, manifest["release"])):
+                        and program_plan(root, manifest)):
                     if program_busy(root):
                         note(cache, "waiting", tag, error="busy")
                         return 0
@@ -1411,13 +1674,16 @@ def main():
     mode.add_argument("--rollback", action="store_true", help="Restore the previous signed launcher and skip this release")
     mode.add_argument("--auto-start", action="store_true", help=argparse.SUPPRESS)
     mode.add_argument("--auto-fetch", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument("--periodic", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
+    if args.periodic and not args.auto_fetch:
+        parser.error("--periodic requires --auto-fetch")
     if not args.root:
         parser.error("Provide the Workshop install directory as --root.")
     if args.auto_start or args.auto_fetch:
         root = args.root.resolve(strict=True)
         try:
-            return auto_start(root, fetch=args.auto_fetch)
+            return auto_start(root, fetch=args.auto_fetch, periodic=args.periodic, scheduled=args.auto_fetch)
         except Exception:
             if (root / AUTO / "undo.json").exists():
                 print("Workshop recovery pending. Close active sessions and restart.", file=sys.stderr)
