@@ -1,5 +1,5 @@
 """Test published department packages with synthetic profiles on native runners."""
-from repack import repack
+from repack import materialize
 import hashlib
 from http.client import HTTPConnection
 import json
@@ -55,17 +55,20 @@ def unpack(version, path, checks):
         retained = manifest["full_base_releases"][key]
         previous = checks if retained == tag else sums(retained)
         source = manifest if retained == tag else json.loads(fetch(retained, "workshop-update.json", previous).read_bytes())
-        assert source["release"] == source["full_base_releases"][key] == retained
+        # The signed candidate names the current WeDrive build. Its own historical
+        # delta can predate the corresponding WeDrive upload.
+        assert source["release"] == retained and source["targets"][key] == manifest["targets"][key]
+        assert source["runtime_upgrade"] == manifest["runtime_upgrade"]
         target_assets = source["targets"][key]
         for name in (target_assets["launcher"],target_assets["skills"],manifest["runtime_upgrade"]["webapp"]):
             assert previous[name] == source["assets"][name]["sha256"]
             fetch(retained,name,previous).rename(output/name)
-        repack(base, output, key, source)
+        root = materialize(base, output, key, source, path)
         if retained != tag:
             for name in (manifest["targets"][key]["launcher"],manifest["runtime_upgrade"]["webapp"]):
                 assert checks[name] == manifest["assets"][name]["sha256"]
                 fetch(tag,name,checks).replace(output/name)
-        archive = output/package
+        return root
     else:
         archive = fetch(version, package, checks)
     if windows:

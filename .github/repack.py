@@ -1,12 +1,13 @@
 """Reconstruct a disposable test installation from the historical base and verified deltas."""
 import base64
 from concurrent.futures import ProcessPoolExecutor
-from copy import copy
+import shutil
+import subprocess
 import hashlib
 import json
 import os
 from pathlib import Path
-from zipfile import ZipFile, ZIP_DEFLATED
+from zipfile import ZipFile
 
 ROOT = "hermes-runtime/source/"
 WEB = ROOT + "apps/desktop/dist-webapp/"
@@ -49,7 +50,7 @@ def retag(base, output, manifest, tag):
     (output / MANIFEST).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
 
-def repack(base, output, key, manifest):
+def materialize(base, output, key, manifest, directory):
     role, platform = key.split("/")
     windows = platform == "win32-x64"
     prefix = role + ("/" if windows else "-mac/")
@@ -125,27 +126,36 @@ def repack(base, output, key, manifest):
         changes[".workshop-release.json"] = (json.dumps(state, indent=2) + "\n").encode()
         assert not removed.intersection(changes)
         expected = {p: hashlib.sha256(b).digest() for p,b in changes.items()}
-        with ZipFile(output / package, "w", compression=ZIP_DEFLATED, compresslevel=2) as dest:
-            for entry in src.infolist():
-                path = entry.filename.removeprefix(prefix)
-                if path.startswith(WEB) or path in removed:
-                    continue
-                data = changes.pop(path) if path in changes else src.read(entry)
-                dest.writestr(copy(entry), data, compresslevel=2)
-            for name, data in changes.items():
-                dest.writestr(prefix + name, data)
-            with ZipFile(output / web) as ui:
-                for entry in ui.infolist():
-                    check_path(entry.filename)
-                    assert entry.filename.startswith(WEB)
-                    data = ui.read(entry)
-                    entry.filename = prefix + entry.filename
-                    dest.writestr(entry, data)
-    with ZipFile(output / package) as result:
-        assert result.testzip() is None and len(result.namelist()) == len(set(result.namelist()))
-        assert all(hashlib.sha256(result.read(prefix + n)).digest() == h for n,h in expected.items())
-        assert all(prefix + n not in result.NameToInfo for n in removed)
-        assert json.loads(result.read(prefix + source))["commit"] == transition["to"]
-        assert b'agent["reasoning_effort"] = "high"' in result.read(prefix + "setup_config.py")
-        assert not any("/modules/game-media-lqa/" in n for n in result.namelist())
-    print(package, digest(output / package), flush=True)
+        # Install directly into the disposable runner. Do not produce an installer ZIP.
+        if windows:
+            src.extractall(directory)
+        else:
+            subprocess.run(["ditto", "-x", "-k", base / package, directory], check=True)
+        root = (directory / prefix).resolve(strict=True)
+        assert root.parent == directory.resolve()
+        def location(name):
+            check_path(name)
+            f = root / name
+            assert f.resolve() == f and f.is_relative_to(root)
+            return f
+
+        shutil.rmtree(location(WEB))
+        for name in removed:
+            location(name).unlink(missing_ok=True)
+        for name, data in changes.items():
+            dest = location(name)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+        with ZipFile(output / web) as ui:
+            for entry in ui.infolist():
+                assert entry.filename.startswith(WEB) and not entry.is_dir()
+                dest = location(entry.filename)
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                with dest.open("xb") as f:
+                    f.write(ui.read(entry))
+        assert all(hashlib.sha256(location(n).read_bytes()).digest() == h for n,h in expected.items())
+        assert all(not location(n).exists() for n in removed)
+        assert json.loads(location(source).read_bytes())["commit"] == transition["to"]
+        assert b'agent["reasoning_effort"] = "high"' in location("setup_config.py").read_bytes()
+        assert not list(root.rglob("modules/game-media-lqa"))
+        return root
