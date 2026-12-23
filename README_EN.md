@@ -2,7 +2,9 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.22.10](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.22.10) · Hermes Agent 1.0.7 · Python 3.14 · [Four-department build](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51073636687)
+[Work edition 2026.12.23.1](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.1) · Hermes Agent 1.0.7 · Python 3.14 · [Full installer build for 2026.12.22.10](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51073636687)
+
+This release is an incremental update. Keep your current work folder when upgrading. For a new installation, download the 2026.12.22.10 package. After approval and sign-in, let the update download in the background, then quit the Agent completely and reopen it to install the update.
 
 Check the [department features](#department-features), then choose your department and platform below. For an existing work folder, see [updating in place](#update-an-existing-installation).
 
@@ -11,6 +13,8 @@ Check the [department features](#department-features), then choose your departme
 **First sign-in.** Use a separate folder for work. Enter your work email and select **Open chat**. An administrator verifies your identity, department and device ID. Reopen the same launcher after approval. No enrollment code is needed.
 
 **What syncs.** After approval, this installation automatically syncs user messages, visible assistant replies and usage statistics to the company server. It includes the past 30 days and continues syncing as you work. Authorized administrators can read individual exchanges.
+
+**Update records.** The new client reports program update progress, previous and current versions, timing, whether an update was automatic or manual, and the error category. Reports exclude local paths and raw error logs. Older clients may report only the current version.
 
 **Activity statistics.** The workspace automatically records task run time, time spent actively composing and reviewing in the foreground, and actions such as copying a reply, editing and resending a message or requesting a conversation export. These records contain only the action type, duration and associated conversation. The workspace does not collect keystrokes, clipboard contents or activity in other apps. You can pause or leave in **Feedback and Settings**.
 
@@ -22,7 +26,7 @@ The estimates also take into account later messages describing how results were 
 
 <!-- /workshop:account -->
 
-Stay online during downloads and updates. If you cannot reach GitHub, ask an administrator for a full package of the same version.
+Stay online during downloads and updates. If you cannot reach GitHub, ask an administrator for the full installer listed above.
 
 ## Install for the first time or replace a broken installation
 
@@ -76,31 +80,33 @@ For tasks started in the private chat, review the full command before replying w
 
 **Automatic updates.** Upgrade versions before 2026.12.22.4 manually once. Starting with 2026.12.22.4, approved, signed-in installations download compatible signed updates in the background at startup. Finish your work, close the WeCom connection window if open, then quit the Agent. Updates install at the next launch. Reconnect WeCom if you use private chat. Follow manual upgrade instructions for runtime or model configuration changes.
 
+**Update settings.** Administrators can pause or resume automatic updates in **Devices and updates**. Under **Advanced settings**, they can control program and skill updates separately for the company, each department and individual devices. A pause at any level applies to its entire scope. Resuming the main switch preserves these settings. Program controls take effect starting with 2026.12.23.1. Older clients still follow their previous rules. If the new client cannot reach the company service, it defers automatic installation. Manual upgrades remain available.
+
 **Download sources.** Initial installation and upgrades from earlier versions may require access to GitHub. Once installed, this version checks the company server first for manifests and small files. Large files use a linked WeDrive account first. The company server also works without WeDrive. The window shows progress and retries. If verification fails, stop and contact an administrator.
 
-**Manual upgrade.** Finish active tasks and back up the entire folder, including hidden files. Upgrade dedicated work folders only. Open **Manual update prompt** (**Update prompt** on older versions), verify the department and target release, send the prompt, then reopen the launcher when the update finishes. GitHub Latest now points to work edition 2026.12.22.10. Extracting a fresh copy does not migrate local conversations or files.
+**Manual upgrade.** Finish active tasks and back up the entire folder, including hidden files. Upgrade dedicated work folders only. Open **Manual update prompt** (**Update prompt** on older versions), verify the department and target release, send the prompt, then reopen the launcher when the update finishes. GitHub Latest now points to work edition 2026.12.23.1. Extracting a fresh copy does not migrate local conversations or files.
 
-**Skill updates.** The company uses one switch for skill updates. Each installation receives updates for its department and platform. When enabled, updates install at the first approved launch or a later full restart. During active work the Agent only checks and downloads. If local edits conflict, the original files are preserved. Contact your administrator for help. Scripts and dependencies ship with program updates.
+**Skill updates.** Each installation receives skills for its department and platform. When enabled, updates install at the first approved launch or a later full restart. During active work the Agent only checks and downloads. If local edits conflict, the original files are preserved. Contact your administrator for help. Scripts and dependencies ship with program updates.
 
 <!-- /workshop:updates -->
 
 <details>
-<summary>Administrator commands to upgrade an existing installation to 2026.12.22.10</summary>
+<summary>Administrator commands to upgrade an existing installation to 2026.12.23.1</summary>
 
-For versions that already include the updater. Exit the application, back up the full folder and verify the department and target. Run the pair for your platform from the old installation directory. The first line checks the update and the second applies it.
+Use these commands only if the built-in updater supports the company download service. For earlier versions, use the legacy upgrade prompt below. Exit the application, back up the full folder and verify the department and target. Run the pair for your platform from the old installation directory. The first line checks the update and the second applies it.
 
 **Apple silicon Mac**
 
 ```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.10 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.22.10
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.1 --check
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.1
 ```
 
 **Windows x64 · PowerShell**
 
 ```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.10 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.22.10
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.1 --check
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.1
 ```
 
 </details>
@@ -126,7 +132,7 @@ Preserve conversations, knowledge bases, custom skills and settings. Report the 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.22.10`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.23.1`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Old conversations stay on the original computer.
 
 ## Department features
 
