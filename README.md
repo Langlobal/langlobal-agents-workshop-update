@@ -2,7 +2,7 @@
 
 [English](README_EN.md) | 中文
 
-[公司工作版 2026.12.23.3](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.3) · Hermes Agent 1.0.7 · Python 3.14 · [完整包 2026.12.22.10 构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51073636687)
+[公司工作版 2026.12.23.4](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.23.4) · Hermes Agent 1.0.7 · Python 3.14 · [完整包 2026.12.22.10 构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51073636687)
 
 本次发布的是增量更新。已有用户请在原目录升级。首次安装请下载 2026.12.22.10 完整包。获批登录并完成后台下载后，完全退出并重开 Agent，即可安装更新。
 
@@ -24,7 +24,7 @@
 
 估算还会参考后续对话中对修改和采用情况的描述。复制或导出本身不能证明成果已被采用，交互时长也不能代表全部工时。
 
-**保留时间**　对话、统计、反馈、审批、审计记录、各版本工作记忆和个人偏好均永久保留。工作记忆和偏好按员工账号与部门加密同步。加密备份永久保留，包括手动备份到公司私有 GitHub 仓库的副本。请勿在聊天中输入密钥、私人信息或无权共享的客户资料。
+**保留时间**　对话、统计、反馈、审批、审计记录、各版本工作记忆和个人偏好均永久保留。个人偏好和工作记忆（USER.md、MEMORY.md）按原文加密同步。文件中的密码和密钥也会保存，同账号同部门的其他获批安装可恢复。请勿把凭据写入记忆。加密备份永久保留，包括手动备份到公司私有 GitHub 仓库的副本。请勿在聊天中输入密钥、私人信息或无权共享的客户资料。
 
 <!-- /workshop:account -->
 
@@ -86,7 +86,7 @@
 
 **下载来源**　首次安装和从旧版升级到本版可能需要访问 GitHub。装好本版后，更新器优先从公司服务器下载清单和小文件，优先从已绑定的企业微信微盘下载大文件。未绑定微盘也可走公司服务器。窗口显示进度和重试状态，校验失败时请停止安装并联系管理员。
 
-**手动升级**　结束其他任务，备份整个工作目录（含隐藏文件）。只升级工作专用目录。打开「手动升级提示词」（旧版为「升级提示词」），核对部门和目标版本后发送，完成后重开启动器。当前为工作版 2026.12.23.3。单独解压新包不会自动带入原目录的对话和资料。
+**手动升级**　结束其他任务，备份整个工作目录（含隐藏文件）。只升级工作专用目录。打开「手动升级提示词」（旧版为「升级提示词」），核对部门和目标版本后发送，完成后重开启动器。当前为工作版 2026.12.23.4。单独解压新包不会自动带入原目录的对话和资料。
 
 **一键回滚**　关闭其他任务，在启动页底部点击「回滚到」并重新打开启动器。只有能核实上一版时才会提供此选项。回滚恢复升级前的启动器和界面，保留对话、文件、配置和设备授权。失败可重试，成功后无法连续回退。后续更新会跳过所有已回滚掉的版本。
 
@@ -95,22 +95,22 @@
 <!-- /workshop:updates -->
 
 <details>
-<summary>管理员在旧安装根目录升级到 2026.12.23.3 的命令</summary>
+<summary>管理员在旧安装根目录升级到 2026.12.23.4 的命令</summary>
 
 仅用于已支持公司下载源的内置更新器。更早的版本请使用下方旧版升级提示词。退出程序并备份，再核查部门和目标版本。两套命令分别在本机对应的系统使用，第一行只检查，第二行执行。
 
 **Apple silicon Mac**
 
 ```bash
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.3 --check
-./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.3
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.4 --check
+./hermes-runtime/python/bin/python3.14 -B scripts/workshop_update.py --root . --release workshop-2026.12.23.4
 ```
 
 **Windows x64 · PowerShell**
 
 ```powershell
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.3 --check
-.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.3
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.4 --check
+.\python\python.exe -B -X utf8 .\scripts\workshop_update.py --root . --release workshop-2026.12.23.4
 ```
 
 </details>
@@ -136,7 +136,7 @@
 | 0.23.4、0.23.5、1.0.4、1.0.6、1.0.7 | 通常重开原目录的启动器。跨版本升级时等运行时下载完成。 | 继续使用原目录的 `data/`。 |
 | 0.14.0、0.18.2 等早期版本 | 打开更新器返回的新目录。 | 保留旧目录，将兼容的会话、知识库和自定义技能复制到新目录。 |
 
-建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.23.3`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
+建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.23.4`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，聊天列表仍在原电脑。
 
 ## 部门功能
 

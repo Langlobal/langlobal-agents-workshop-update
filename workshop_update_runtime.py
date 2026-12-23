@@ -1599,6 +1599,37 @@ def notify_ready(root, cache, tag):
         pass  # Notification preferences and OS errors cannot turn a download into a failure.
 
 
+@contextmanager
+def download_reports(root):
+    """Observe the background transfer only. Launcher startup never waits for telemetry."""
+    finished = threading.Event()
+
+    def observe():
+        try:
+            # Only load the bundled client beside this updater, never from an arbitrary --root.
+            if Path(__file__).resolve() != root / UPDATER_SCRIPT:
+                return
+            path = safe_target(root, ".pa/app/workspace.py")
+            spec = importlib.util.spec_from_file_location("workshop_download_status", path)
+            helper = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(helper)
+            helper.watch_download(root, finished)
+        except Exception:
+            pass  # The normal workspace worker retries from the same local receipts.
+
+    worker = threading.Thread(target=observe, name="workshop-download-status", daemon=True)
+    try:
+        worker.start()
+    except RuntimeError:
+        worker = None
+    try:
+        yield
+    finally:
+        finished.set()
+        if worker:
+            worker.join(timeout=2)
+
+
 def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
     if not PROGRAM_KEY:
         return 0
@@ -1607,7 +1638,8 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
         if auto_token(root):
             try:
                 cache.mkdir(mode=0o700, exist_ok=True)
-                tag = fetch_program(root, cache, periodic=periodic, scheduled=scheduled)
+                with download_reports(root):
+                    tag = fetch_program(root, cache, periodic=periodic, scheduled=scheduled)
                 if scheduled and tag:
                     notify_ready(root, cache, tag)
             except Exception:
