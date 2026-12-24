@@ -3,7 +3,7 @@
 
 import argparse
 from base64 import b64decode
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import errno
 import hashlib
 import importlib.util
@@ -855,9 +855,9 @@ def _update(root, release, *, check, cached, attempt, required):
                         active = safe_target(root, f"data/{name}")
                         if active.is_file() and file_hash(active) == before:
                             removed_skills.append(f"data/{name}")
-            required = {"launcher": LAUNCH_FILES[target], "webapp": (f"{WEBAPP}index.html",)}
+            expected_files = {"launcher": LAUNCH_FILES[target], "webapp": (f"{WEBAPP}index.html",)}
             if any(not ((stage if part in changed else root) / path).is_file()
-                   for part, paths in required.items() for path in paths):
+                   for part, paths in expected_files.items() for path in paths):
                 raise ValueError("The release is missing launcher or Webapp files.")
             updater = safe_target(stage if "launcher" in changed else root, UPDATER_SCRIPT)
             replacements = packaged_replacements(root, updater, windows=target == "win32-x64")
@@ -878,7 +878,8 @@ def _update(root, release, *, check, cached, attempt, required):
                 note(cache, "ready" if runtime_pending else "installed", tag,
                      method="manual", previous=previous.get("release"))
             else:
-                activate_program(root, stage, cache, tag, previous.get("release"), required=required)
+                with program_gateway_guard(root) if required else nullcontext():
+                    activate_program(root, stage, cache, tag, previous.get("release"), required=required)
         if USAGE_GUIDE in replacements:
             print("Usage guide updated.")
         status = "Update ready for" if runtime_pending else "Updated"
@@ -1272,6 +1273,98 @@ def fetch_program(root, cache, *, periodic=False, scheduled=False):
             return tag
 
 
+def request_idle_stop(home, identity, query, mark):
+    """Only a live answer from the verified owner can authorize a planned stop."""
+    owner = identity(home / "gateway.pid")
+    if owner is None:
+        return False
+    work = query(home, "active-work", timeout=6)
+    if (not isinstance(work, dict) or work.get("pid") != owner[0]
+            or type(work.get("active_agents")) is not int or work["active_agents"] != 0
+            or work.get("active_work") != [] or identity(home / "gateway.pid") != owner):
+        return False
+    return mark(owner[0])
+
+
+def drain_idle_gateway(root):
+    # Import the packaged runtime in isolation. Its planned-stop watcher handles
+    # both Windows and macOS without a process sweep, signals or forced kills.
+    python = safe_target(root, "hermes-runtime/python/" + (
+        "python.exe" if os.name == "nt" else "bin/python3.14"))
+    env = os.environ.copy()
+    home = safe_target(root, "data")
+    env.update(HERMES_HOME=str(home), HERMES_PORTABLE_ROOT=str(root))
+    code = """
+import importlib.util, sys
+from pathlib import Path
+from gateway.control_socket import query_gateway_control
+from gateway.status import get_running_pid_identity_strict, write_planned_stop_marker
+from hermes_cli.gateway import get_hermes_home
+home = Path(sys.argv[2])
+if get_hermes_home().resolve() != home:
+    sys.exit(1)
+spec = importlib.util.spec_from_file_location("restart_updater", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+ok = module.request_idle_stop(home, get_running_pid_identity_strict,
+                              query_gateway_control, write_planned_stop_marker)
+sys.exit(0 if ok else 1)
+"""
+    try:
+        result = subprocess.run([str(python), "-I", "-B", "-c", code,
+                                 str(Path(__file__).resolve()), str(home)],
+                                cwd=root, env=env, stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise BusyUpdate("Cannot verify the local gateway") from exc
+    if result.returncode:
+        raise BusyUpdate("Work is active or the gateway could not confirm idle")
+
+
+@contextmanager
+def program_gateway_guard(root):
+    lock = safe_target(root, "data/gateway.lock")
+    lock.parent.mkdir(exist_ok=True)
+    with lock.open("a+b") as handle:
+        if not try_gateway_lock(handle):
+            if not program_permitted(root, report=True, required=True):
+                raise PolicyPaused()
+            with Progress("正在等待空闲的 Agent 服务退出"):
+                drain_idle_gateway(root)
+                deadline = time.monotonic() + 45
+                while not try_gateway_lock(handle):
+                    if time.monotonic() >= deadline:
+                        raise BusyUpdate("Gateway is still running")
+                    time.sleep(.25)
+                # The Windows launcher and gateway may still be unwinding.
+                deadline = time.monotonic() + 8
+                while program_busy(root) and time.monotonic() < deadline:
+                    time.sleep(.25)
+        yield
+
+
+def idle_helper(root, process, argv):
+    # These two long-lived helpers do not load any files replaced by a
+    # launcher-only update. Never exempt arbitrary Python, TUI or Node jobs.
+    if not argv:
+        return False
+    args = argv[1:]
+    while args and args[0] in ("-B", "-I", "-u"):
+        args = args[1:]
+    if args[:2] == ["-X", "utf8"]:
+        args = args[2:]
+    if args != ["-m", "browser_harness.daemon"]:
+        if len(args) != 2 or args[1] != "--wecom-mcp":
+            return False
+        script = Path(args[0])
+        if not script.is_absolute():
+            script = Path(process.cwd()) / script
+        if script.resolve() != root / "scripts/workshop_setup_browser.py":
+            return False
+    python = root / "hermes-runtime/python" / ("python.exe" if os.name == "nt" else "bin/python3.14")
+    return Path(process.exe()).resolve() == python.resolve()
+
+
 def program_busy(root, *, launcher_pid=None):
     try:
         import psutil
@@ -1288,13 +1381,18 @@ def program_busy(root, *, launcher_pid=None):
              code, str(safe_target(root, "scripts")), str(os.getpid())],
             cwd=root, stdin=subprocess.DEVNULL, timeout=15)
         return result.returncode != 0
-    # Never stop a gateway to upgrade the app. Wait for a clean start.
+    # Other jobs in this installation must still block replacement.
     for p in psutil.process_iter(["pid", "name"]):
         if p.pid in (os.getpid(), launcher_pid) or not any(t in (p.info["name"] or "").lower()
                                            for t in ("python", "hermes", "node", "agent-browser")):
             continue
         try:
-            if str(root).casefold() in " ".join(p.cmdline()).casefold() or Path(p.cwd()).resolve() == root:
+            argv = p.cmdline()
+            if idle_helper(root, p, argv):
+                continue
+            prefix = str(root).casefold() + os.sep
+            if (any(arg.casefold().startswith(prefix) for arg in argv)
+                    or Path(p.cwd()).resolve() == root):
                 return True
         except psutil.NoSuchProcess:
             continue
@@ -1721,8 +1819,6 @@ def required_start(root, cache):
                 return 0
         if not program_permitted(root, report=True, required=True):
             raise PolicyPaused()
-        if program_busy(root):
-            raise BusyUpdate("Installation active")
         # Ready metadata is not authorization. Reuse individual verified blobs
         # even after a manifest refresh or an interrupted multi-file download.
         with tempfile.TemporaryDirectory(dir=cache) as directory:
@@ -1763,6 +1859,8 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
     except Exception as exc:
         if isinstance(exc, (BusyUpdate, BlockingIOError)):
             note(cache, "waiting", error="busy")
+            print("Agent 仍在工作或未确认空闲。请等任务结束，再打开启动器。无需重启电脑。", file=sys.stderr)
+            return 12
         else:
             try:
                 recovered = read_json(cache / "status.json").get("status") == "rolled_back"
