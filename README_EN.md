@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.24.2](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.2) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51527778393)
+[Work edition 2026.12.24.3](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.3) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51540883768)
 
 <!-- workshop:account -->
 
@@ -95,13 +95,15 @@ For tasks started in the private chat, review the full command before replying w
 
 **Startup updates.** Open the original launcher to check and install the latest stable release. The idle gateway shuts down automatically. If work is still running or the launcher cannot confirm that the gateway is idle, finish the task and reopen the launcher. No computer restart is needed.
 
-**If startup fails.** If you are offline or the launcher cannot verify or install the update, it keeps your work folder intact and prompts you to retry. The older version stays closed. Check your connection and free space, then retry. Contact your administrator if the problem persists. During an incident, administrators can temporarily pause program updates and keep an approved safe version in use. Skill updates are managed separately.
+**Older versions.** Some versions download the update first and install it the next time you open Agent. If you already sent the upgrade prompt, you can leave it at that.
+
+**If startup fails.** The new launcher reports the failed step, error category, versions and time to the company server. If you are offline or the launcher cannot verify or install the update, it keeps your work folder intact and prompts you to retry. The older version stays closed. Check your connection and free space, then retry. Contact your administrator if the problem persists. During an incident, administrators can temporarily pause program updates and keep an approved safe version in use. Skill updates are managed separately.
 
 **Download sources.** For a new installation, use only WeCom WeDrive. Select the file for your department and platform in `AI开发相关资料/AI Agent/微盘完整包`. For older installations, use the WeDrive tool below. Once installed, this version checks the company server first for manifests and small files. Large files use a linked WeDrive account first. The company server also works without WeDrive. The window shows progress and retries. If verification fails, stop and contact an administrator.
 
 ### Upgrading older versions
 
-GitHub Latest now points to work edition 2026.12.24.2. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
+GitHub Latest now points to work edition 2026.12.24.3. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
 
 1. Save your work, let tasks finish and close the Agent window.
 2. Download the file for your system from `AI开发相关资料/AI Agent` in WeDrive. Place it beside the original launcher.
@@ -121,7 +123,7 @@ GitHub Latest now points to work edition 2026.12.24.2. If an older installation 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.2`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.3`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
 
 ## Department features
 
