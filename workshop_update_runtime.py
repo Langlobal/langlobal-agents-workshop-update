@@ -73,6 +73,10 @@ class PolicyPaused(Exception):
     """An authenticated administrator policy explicitly paused updates."""
 
 
+class SoftwareExpired(ValueError):
+    """The installation needs administrator review before it can check policy."""
+
+
 class BusyUpdate(ValueError):
     """The installation must be idle before it can be changed."""
 
@@ -991,7 +995,18 @@ def program_policy(token):
     request.add_unredirected_header("X-Workshop-Proof", policy_proof(token))
     context = ssl.create_default_context(cafile=certifi.where())
     opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
-    with opener.open(request, timeout=6) as response:
+    try:
+        response = opener.open(request, timeout=6)
+    except HTTPError as exc:
+        if exc.code == 403 and token.startswith("sw1_") and len(token) == 47:
+            try:
+                reason = json.loads(exc.read(1024))
+            except (OSError, ValueError):
+                reason = None
+            if reason == {"detail": "software_expired"}:
+                raise SoftwareExpired() from exc
+        raise
+    with response:
         if response.status != 200 or response.geturl() != url:
             raise ValueError("Program policy unavailable")
         data = response.read(4097)
@@ -1882,7 +1897,7 @@ def startup_error(exc):
         return "timeout"
     if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
         return "disk_full"
-    if (type(exc).__name__ == "HardwareUnavailable"
+    if (isinstance(exc, SoftwareExpired) or type(exc).__name__ == "HardwareUnavailable"
             or isinstance(exc, HTTPError) and exc.code in (401, 403)):
         return "device_auth"
     return failure_code(exc)
@@ -2044,6 +2059,10 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
         return result
     except PolicyPaused:
         return 0
+    except SoftwareExpired as exc:
+        startup_report(root, attempt, exc)
+        print("兼容认证已到期。请联系管理员核对安装号和指纹，续期后重开。", file=sys.stderr)
+        return 19
     except Exception as exc:
         startup_report(root, attempt, exc)
         if isinstance(exc, (BusyUpdate, BlockingIOError)):
