@@ -18,7 +18,9 @@ English | [中文](README.md)
 
 **Work attachments.** Your consent covers files you have sent or will send directly to the Agent, provided they can be matched to a work chat. The company server encrypts the originals and sends encrypted backups to the company’s private GitHub repository every 30 minutes. Authorized administrators can restore the files, which are kept indefinitely. Excluded devices do not upload attachments. Pausing sync also pauses uploads.
 
-**Research use.** The company uses these records to train and evaluate internal models and Agents, improve tool selection and call order, review failed tasks and verify updates. Employees use their registered names. Replies identify the department Agent and the model ID returned by the API, or state Model not recorded. The company server stores research text and original attachments that pass credential screening unencrypted in a restricted GitHub repository. Authorized users can read and download them.
+**Research use.** The company uses these records to train and evaluate internal models and Agents, improve tool selection and call order, review failed tasks and verify updates. Employees use their registered names. Replies identify the department Agent and the model ID returned by the API, or state Model not recorded. The company server stores research text and original attachments that pass credential screening in plaintext in a dedicated private GitHub repository.
+
+**Backups and access.** Research records are backed up locally and copied one way to a second private repository. Each repository has separate access controls. Only authorized users can view and download the records.
 
 **Update records.** The new client reports program update progress, previous and current versions, timing, whether an update was automatic or manual, and the error category. Reports exclude local paths and raw error logs. Older clients may report only the current version.
 
