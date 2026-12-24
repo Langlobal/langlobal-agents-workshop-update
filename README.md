@@ -2,7 +2,7 @@
 
 [English](README_EN.md) | 中文
 
-[公司工作版 2026.12.24.3](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.3) · Hermes Agent 1.0.7 · Python 3.14 · [构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51540883768)
+[公司工作版 2026.12.24.4](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.4) · Hermes Agent 1.0.7 · Python 3.14 · [构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51567037686)
 
 <!-- workshop:account -->
 
@@ -103,12 +103,12 @@
 
 ### 旧版一键升级
 
-当前为工作版 2026.12.24.3。旧版若反复提示等待、关闭窗口后版本仍没变，请在每台电脑上各做一次。
+当前为工作版 2026.12.24.4。旧版若反复提示等待、关闭窗口后版本仍没变，请在每台电脑上各做一次。
 
 1. 保存工作，等任务完成，关闭 Agent 窗口。
 2. 从微盘 `AI开发相关资料/AI Agent` 下载对应文件，放在原启动器旁边。
 3. Windows 双击 `Langlobal-Upgrade.cmd`。Mac 打开终端，输入 `bash `，把 `Langlobal-Upgrade.command` 拖进终端并按回车。
-4. 看到「安装已完成」后打开原启动器。若提示仍在工作，等任务结束再试。
+4. 看到「安装已完成」或「已是最新版」后打开原启动器。网络不稳时会自动重试，无需重复双击。
 
 **故障恢复**　回滚仅用于处理故障，请按管理员指引操作并保留完整目录。恢复后仍须按启动规则核对版本，不能长期跳过更新。
 
@@ -123,7 +123,7 @@
 | 0.23.4、0.23.5、1.0.4、1.0.6、1.0.7 | 通常重开原目录的启动器。跨版本升级时等运行时下载完成。 | 继续使用原目录的 `data/`。 |
 | 0.14.0、0.18.2 等早期版本 | 打开更新器返回的新目录。 | 保留旧目录，将兼容的会话、知识库和自定义技能复制到新目录。 |
 
-建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.24.3`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，在「跨设备会话」查看已同步的历史。
+建议至少预留 2 GB 可用空间。重启后检查部门和旧对话。右下角的「后端」显示 Hermes 版本。工作版发布号请核对安装目录 `.workshop-release.json` 内的 `release`，当前版本为 `workshop-2026.12.24.4`。同账号同部门的空白新安装经核实后可以恢复个人偏好与长期记忆，在「跨设备会话」查看已同步的历史。
 
 ## 部门功能
 

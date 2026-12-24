@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.24.3](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.3) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51540883768)
+[Work edition 2026.12.24.4](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.4) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51567037686)
 
 <!-- workshop:account -->
 
@@ -103,12 +103,12 @@ For tasks started in the private chat, review the full command before replying w
 
 ### Upgrading older versions
 
-GitHub Latest now points to work edition 2026.12.24.3. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
+GitHub Latest now points to work edition 2026.12.24.4. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
 
 1. Save your work, let tasks finish and close the Agent window.
 2. Download the file for your system from `AI开发相关资料/AI Agent` in WeDrive. Place it beside the original launcher.
 3. On Windows, double-click `Langlobal-Upgrade.cmd`. On Mac, open Terminal, type `bash `, drag `Langlobal-Upgrade.command` into Terminal and press Return.
-4. Open the original launcher when you see “安装已完成”. If Agent is busy, wait for tasks to finish and try again.
+4. Reopen the original launcher after “安装已完成” or “已是最新版”. If the connection drops, let the script retry automatically.
 
 **Recovery.** Roll back only to resolve an incident. Follow your administrator’s instructions and keep the entire installation folder. Startup checks still apply after recovery. Rollback cannot permanently skip updates.
 
@@ -123,7 +123,7 @@ GitHub Latest now points to work edition 2026.12.24.3. If an older installation 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.3`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.4`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
 
 ## Department features
 
