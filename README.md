@@ -2,7 +2,7 @@
 
 [English](README_EN.md) | 中文
 
-[公司工作版 2026.12.24.2](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.2) · Hermes Agent 1.0.7 · Python 3.14 · [构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51524608433)
+[公司工作版 2026.12.24.2](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.2) · Hermes Agent 1.0.7 · Python 3.14 · [构建记录](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51527778393)
 
 <!-- workshop:account -->
 
