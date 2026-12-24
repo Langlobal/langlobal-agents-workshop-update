@@ -305,6 +305,15 @@ def receive(url, read, *, progress=None):
         time.sleep(attempt + 1)
 
 
+def transient_network(exc):
+    if isinstance(exc, HTTPError):
+        return exc.code in (408, 429, 500, 502, 503, 504)
+    if isinstance(exc, URLError):
+        import ssl
+        return not isinstance(exc.reason, ssl.SSLCertVerificationError)
+    return isinstance(exc, (TimeoutError, ConnectionError, HTTPException))
+
+
 def company_file(root, route, filename, label, read, size=0):
     """Small files prefer HTTPS. Large transfers prefer the employee's bound WeDrive."""
     def disk():
@@ -332,19 +341,21 @@ def company_file(root, route, filename, label, read, size=0):
         headers["Cache-Control"] = "no-cache"
     request = urllib.request.Request(f"{MIRROR}/{route}", headers=headers)
     opener = urllib.request.build_opener(NoRedirect())
-    with Progress("公司服务器 " + label, size, download=bool(size)) as progress:
+    for attempt, timeout in enumerate((10, 20, 30)):
+        prefix = "公司服务器 " if not attempt else f"公司服务器重试 {attempt}/2 "
         try:
-            with opener.open(request, timeout=8) as response:
-                return read(response, progress)
-        except (URLError, TimeoutError, HTTPException, ConnectionError):
-            pass
-    if not large:
-        found, result = disk()
-        if found:
-            return result
-    with Progress("公司服务器重试 " + label, size, download=bool(size)) as progress:
-        with opener.open(request, timeout=25) as response:
-            return read(response, progress)
+            with Progress(prefix + label, size, download=bool(size)) as progress:
+                with opener.open(request, timeout=timeout) as response:
+                    return read(response, progress)
+        except (URLError, TimeoutError, HTTPException, ConnectionError) as exc:
+            if not transient_network(exc) or attempt == 2:
+                raise
+            if not large and not attempt:
+                found, result = disk()
+                if found:
+                    return result
+            time.sleep(1 + attempt)
+
 
 
 def release_manifest(release, root=None):
@@ -980,7 +991,7 @@ def program_policy(token):
     request.add_unredirected_header("X-Workshop-Proof", policy_proof(token))
     context = ssl.create_default_context(cafile=certifi.where())
     opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
-    with opener.open(request, timeout=2) as response:
+    with opener.open(request, timeout=6) as response:
         if response.status != 200 or response.geturl() != url:
             raise ValueError("Program policy unavailable")
         data = response.read(4097)
@@ -993,6 +1004,20 @@ def program_policy(token):
 def program_permitted(root, *, report=False, required=False):
     # A socket timeout alone does not bound DNS lookup or slow responses. Never
     # reuse a previous approval, even if the cached package is still signed.
+    # Each attempt has an independent result and generates a fresh device proof.
+    # A late response never authorizes a later check.
+    for attempt in range(3):
+        try:
+            return policy_attempt(root, required)
+        except Exception as exc:
+            if attempt == 2 or not transient_network(exc):
+                if report:
+                    raise
+                return False
+            time.sleep(1 + attempt)
+
+
+def policy_attempt(root, required):
     allowed = threading.Event()
     failures = []
 
@@ -1015,19 +1040,13 @@ def program_permitted(root, *, report=False, required=False):
             failures.append(exc)
 
     worker = threading.Thread(target=request, name="workshop-policy", daemon=True)
-    try:
-        worker.start()
-        worker.join(timeout=2.5)
-    except RuntimeError:
-        if report:
-            raise
-        return False
-    if report:
-        if worker.is_alive():
-            raise TimeoutError("Program policy unavailable")
-        if failures:
-            raise failures[0]
-    return not worker.is_alive() and allowed.is_set()
+    worker.start()
+    worker.join(timeout=8)
+    if worker.is_alive():
+        raise TimeoutError("Program policy unavailable")
+    if failures:
+        raise failures[0]
+    return allowed.is_set()
 
 
 def program_plan(root, manifest, *, required=False):
@@ -1132,11 +1151,34 @@ def record_failures(root, method, *, enabled=True):
         if enabled and not (method == "auto" and isinstance(exc, BlockingIOError)):
             # The native updater also consumes check_failed for background download errors.
             status = "failed" if method == "manual" and attempt.get("tag") else "check_failed"
-            note(root / AUTO, status, error=failure_code(exc), **attempt)
+            error = failure_code(exc)
+            if method == "auto" and error == "network":
+                error = startup_error(exc)
+                if isinstance(exc, URLError) and isinstance(exc.reason, TimeoutError):
+                    error = "timeout"
+                if transient_network(exc):
+                    attempt["cached"] = verified_pending(root, attempt.get("tag"))
+            note(root / AUTO, status, error=error, **attempt)
         raise
 
 
-def note(cache, status, tag=None, *, method="auto", previous=None, error=None, percent=None):
+def verified_pending(root, tag):
+    # A diagnostic hint only. Never extend the cache lifetime on a failed check.
+    try:
+        cache = safe_target(root, AUTO)
+        manifest = read_json(safe_target(cache, "ready.json"))["manifest"]
+        if tag and tag != manifest["release"]:
+            return None
+        plan = program_plan(root, manifest)
+        if plan and cached_plan(cache, manifest, plan):
+            return manifest["release"]
+    except Exception:
+        pass
+    return None
+
+
+def note(cache, status, tag=None, *, method="auto", previous=None, error=None, percent=None,
+         step=None, cached=None):
     """Best-effort diagnostics, never used to authorize or plan an update."""
     try:
         cache = safe_target(cache.parent, AUTO)
@@ -1149,6 +1191,10 @@ def note(cache, status, tag=None, *, method="auto", previous=None, error=None, p
             record["percent"] = percent
         if error:
             record["error"] = error
+            if step:
+                record["step"] = step
+            if cached:
+                record["cached"] = cached
         if status == "installed" and record["release"]:
             # An immediate launch can check again and replace status.json with
             # "current". Preserve the last successful transition separately.
@@ -1217,15 +1263,23 @@ def fetch_program(root, cache, *, periodic=False, scheduled=False):
             if periodic:
                 try:
                     last = read_json(clock).get("at", 0)
-                    if 0 <= time.time() - last < 840:
+                    previous = read_json(safe_target(cache, "status.json"))
+                    retry = (previous.get("status") == "check_failed" and
+                             previous.get("method") == "auto" and
+                             previous.get("error") in ("timeout", "network") and
+                             previous.get("time", 0) >= last)
+                    if 0 <= time.time() - last < (85 if retry else 840):
                         return
                 except (ValueError, TypeError, AttributeError):
                     pass
             save_json(clock, {"at": int(time.time())})
+        attempt["step"] = "policy"
         if not program_permitted(root, report=True):
             return
+        attempt["step"] = "manifest"
         manifest, origin = latest_program(root)
         tag = attempt["tag"] = manifest["release"]
+        attempt["step"] = "plan"
         plan = program_plan(root, manifest)
         if skipped(cache, tag):
             note(cache, "rejected", tag, error="rollback")
@@ -1233,6 +1287,7 @@ def fetch_program(root, cache, *, periodic=False, scheduled=False):
         if not plan:
             note(cache, "current", tag)
             return
+        attempt["step"] = "policy"
         if cached_plan(cache, manifest, plan):
             if program_permitted(root, report=True):
                 # Refresh the 24-hour offline window only after a live check.
@@ -1263,7 +1318,9 @@ def fetch_program(root, cache, *, periodic=False, scheduled=False):
                                        percent=min(99, (done + count) * 100 // total))
 
             for name, receipt in plan.items():
+                attempt["step"] = "download"
                 download_asset(origin, name, receipt, stage / name, root=root, on_bytes=progress)
+                attempt["step"] = "policy"
                 done += receipt["size"]
                 if not program_permitted(root, report=True):
                     # Do not leave an interrupted transfer marked as downloading,
