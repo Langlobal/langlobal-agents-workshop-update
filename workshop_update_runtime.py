@@ -940,12 +940,33 @@ def auto_token(root):
     return None
 
 
+# The launcher can run before the first sign-in unpacks .pa/app.
+PROOF_BUNDLE = ""
+
+
+def device_proof(route, token, body):
+    root = Path(__file__).resolve().parents[1]
+    path = safe_target(root, ".pa/app/hardware.py")
+    files = ["hardware.py"] + (["device-key"] if sys.platform == "darwin" else [])
+    with tempfile.TemporaryDirectory() as directory:
+        if PROOF_BUNDLE:
+            # Only use code carried by this signed updater. Never import from
+            # an old workspace before its device helpers have been refreshed.
+            with zipfile.ZipFile(io.BytesIO(b64decode(PROOF_BUNDLE, validate=True))) as bundle:
+                for name in files:
+                    target = Path(directory) / name
+                    target.write_bytes(bundle.read(name))
+                    if name == "device-key":
+                        target.chmod(0o700)
+            path = Path(directory) / "hardware.py"
+        spec = importlib.util.spec_from_file_location("workshop_policy_key", path)
+        helper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(helper)
+        return helper.proof(route, token, body)
+
+
 def policy_proof(token):
-    path = Path(__file__).resolve().parents[1] / ".pa/app/hardware.py"
-    spec = importlib.util.spec_from_file_location("workshop_policy_key", path)
-    helper = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(helper)
-    return helper.proof("program-policy", token, None)
+    return device_proof("program-policy", token, None)
 
 
 def program_policy(token):
@@ -1790,7 +1811,108 @@ def verify_newer_install(root, state):
         raise ValueError("Cannot authenticate the newer installation")
 
 
-def required_start(root, cache):
+_START_STEPS = ("recovery", "manifest", "plan", "policy", "download", "install", "startup")
+_START_ERRORS = ("busy", "incompatible", "network", "storage", "verify", "install", "unknown",
+                 "missing_file", "permission", "device_auth", "timeout", "disk_full")
+
+
+def startup_error(exc):
+    if isinstance(exc, FileNotFoundError):
+        return "missing_file"
+    if isinstance(exc, PermissionError):
+        return "permission"
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
+        return "disk_full"
+    if (type(exc).__name__ == "HardwareUnavailable"
+            or isinstance(exc, HTTPError) and exc.code in (401, 403)):
+        return "device_auth"
+    return failure_code(exc)
+
+
+def post_start_issue(token, event):
+    import certifi
+    import ssl
+    route = "network/startup-status"
+    url = "https://www.langlobal-tech.com/pa/v1/" + route
+    body = json.dumps(event).encode()
+    request = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"})
+    request.add_unredirected_header("Authorization", "Bearer " + token)
+    request.add_unredirected_header("X-Workshop-Proof", device_proof(route, token, body))
+    ctx = ssl.create_default_context(cafile=certifi.where())
+    opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=ctx))
+    with opener.open(request, timeout=2) as response:
+        return (response.status == 200 and response.geturl() == url
+                and json.loads(response.read(1024)).get("ok") is True)
+
+
+def flush_start_issue(root, path, device):
+    # The file is local input. Rebuild the wire payload from bounded fields.
+    with path.open("rb") as f:
+        record = json.loads(f.read(2049))
+    event = {k: record.get(k) for k in ("version", "release", "step", "error", "time")}
+    if (not device or record.get("device") != device or event["step"] not in _START_STEPS
+            or event["error"] not in _START_ERRORS or type(event["time"]) is not int
+            or not 0 < event["time"] <= 4102444800 or not release_label(event["version"])
+            or (event["release"] is not None and not release_label(event["release"]))):
+        return
+    token = auto_token(root)
+    if token and read_json(safe_target(root, ".pa/device.json")).get("id") == device:
+        if post_start_issue(token, event):
+            # Keep the last receipt locally. A delayed acknowledgement may
+            # never delete or mark a different, newer attempt as delivered.
+            save_json(safe_target(path.parent, "startup-sent.json"), record_key(device, event))
+
+
+def record_key(device, event):
+    return {"digest": hashlib.sha256(json.dumps([device, event], sort_keys=True).encode()).hexdigest()}
+
+
+def startup_report(root, attempt=None, exc=None):
+    """Keep the most recent startup failure even if status.json becomes current."""
+    try:
+        if not PROGRAM_KEY or Path(__file__).resolve() != root / UPDATER_SCRIPT:
+            return
+        path = safe_target(root, AUTO + "/startup-issue.json")
+        if exc is None and not path.is_file():
+            return
+        if not auto_token(root):
+            return
+        device = read_json(safe_target(root, ".pa/device.json")).get("id")
+        if not device:
+            return
+        if exc is not None:
+            version = release_label(read_json(safe_target(root, STATE)).get("release"))
+            if not version:
+                return
+            path.parent.mkdir(exist_ok=True)
+            save_json(path, dict(device=device, version=version, release=release_label(attempt.get("release")),
+                                 step=attempt.get("step", "startup"), error=startup_error(exc), time=int(time.time())))
+        elif path.stat().st_size <= 2048:
+            pending = read_json(path)
+            if pending.pop("device", None) != device:
+                return
+            if read_json(safe_target(path.parent, "startup-sent.json")) == record_key(device, pending):
+                return
+        else:
+            return
+
+        def deliver():
+            try:
+                flush_start_issue(root, path, device)
+            except Exception:
+                pass  # Retry the last unsent issue on the next launch or prefetch.
+        worker = threading.Thread(target=deliver, name="workshop-startup-status", daemon=True)
+        worker.start()
+        worker.join(timeout=2.5)
+    except Exception:
+        pass  # Monitoring must never change the launcher result.
+
+
+def required_start(root, cache, attempt=None):
+    attempt = {} if attempt is None else attempt
+    attempt["step"] = "recovery"
     # Recovery must precede any network/policy decision. A restart re-enters
     # this gate using the recovered updater before starting the application.
     if (cache / "undo.json").exists():
@@ -1808,8 +1930,10 @@ def required_start(root, cache):
         return 0
     cache.mkdir(mode=0o700, exist_ok=True)
     with update_lock(cache):
+        attempt["step"] = "manifest"
         manifest, origin = latest_program(root)
         tag = manifest["release"]
+        attempt.update(step="plan", release=tag)
         with update_lock(root):
             if (cache / "undo.json").exists():
                 raise BusyUpdate("Recovery pending")
@@ -1817,10 +1941,12 @@ def required_start(root, cache):
             if version_tuple(tag) <= version_tuple(read_json(safe_target(root, STATE))["release"]):
                 note(cache, "current", tag)
                 return 0
+        attempt["step"] = "policy"
         if not program_permitted(root, report=True, required=True):
             raise PolicyPaused()
         # Ready metadata is not authorization. Reuse individual verified blobs
         # even after a manifest refresh or an interrupted multi-file download.
+        attempt["step"] = "download"
         with tempfile.TemporaryDirectory(dir=cache) as directory:
             for name, receipt in plan.items():
                 path = safe_target(cache, receipt["sha256"] + ".zip")
@@ -1830,6 +1956,7 @@ def required_start(root, cache):
                 staged = Path(directory) / name
                 download_asset(origin, name, receipt, staged, root=root)
                 os.replace(staged, path)
+        attempt["step"] = "install"
         update(root, cached=manifest, required=True)
         (cache / "ready.json").unlink(missing_ok=True)
         drop_packages(cache)
@@ -1841,6 +1968,7 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
         return 0
     cache = safe_target(root, AUTO)
     if fetch:
+        startup_report(root)
         if auto_token(root):
             try:
                 cache.mkdir(mode=0o700, exist_ok=True)
@@ -1852,13 +1980,17 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
                 # fetch_program already recorded any failure under a fixed code.
                 pass
         return 0
+    attempt = {}
     try:
-        return required_start(root, cache)
+        result = required_start(root, cache, attempt)
+        startup_report(root)
+        return result
     except PolicyPaused:
         return 0
     except Exception as exc:
+        startup_report(root, attempt, exc)
         if isinstance(exc, (BusyUpdate, BlockingIOError)):
-            note(cache, "waiting", error="busy")
+            note(cache, "waiting", attempt.get("release"), error="busy")
             print("Agent 仍在工作或未确认空闲。请等任务结束，再打开启动器。无需重启电脑。", file=sys.stderr)
             return 12
         else:
@@ -1867,7 +1999,7 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
             except (OSError, ValueError, AttributeError):
                 recovered = False
             if not recovered:
-                note(cache, "check_failed", error=failure_code(exc))
+                note(cache, "check_failed", attempt.get("release"), error=failure_code(exc))
         print("无法完成版本核验或安装更新。请关闭其他工作窗口、检查网络后重试。", file=sys.stderr)
         return 11
 
