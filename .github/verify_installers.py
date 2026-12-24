@@ -212,6 +212,27 @@ with up["update_lock"](cache, background=True):
         assert applied.returncode==10, ("Expected restart",applied.returncode)
         assert json.loads(receipt.read_bytes())["token"]=="fixture"
         receipt.unlink()
+    # Older transactions rely on the new updater to create the desktop entry.
+    # Use the installed program and the runner's temporary profile, without signing in.
+    if b"def install_desktop(" in (root / "scripts/workshop_update.py").read_bytes():
+        verify_desktop = """
+import runpy,sys
+from pathlib import Path
+base=Path.cwd()
+up=runpy.run_path(str(base/"scripts/workshop_update.py"))
+assert up["install_desktop"](base,sys.argv[1])
+assert up["desktop_ready"](base,sys.argv[1])
+if sys.platform=="darwin":
+    app=base/"Langlobal Agent.app"
+    assert (app/"Contents/MacOS/LanglobalAgent").is_file()
+    links=Path.home().joinpath("Applications").glob("Langlobal Agent*.app")
+    assert sum(link.is_symlink() and link.resolve()==app.resolve() for link in links)==1
+else:
+    assert len(list((base/".workshop-desktop").glob("*/Langlobal Agent.exe")))==1
+"""
+        run(runtime / "python/python.exe" if windows else python, "-I", "-B", "-X", "utf8",
+            "-c", verify_desktop, tag)
+        print("PASS desktop installation", key, flush=True)
     saved = (data / "config.yaml").read_bytes()
     check_setup(root, python, env)
     assert (data / "config.yaml").read_bytes() == saved

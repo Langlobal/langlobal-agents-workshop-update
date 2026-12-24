@@ -895,6 +895,9 @@ def _update(root, release, *, check, cached, attempt, required):
             print("Usage guide updated.")
         status = "Update ready for" if runtime_pending else "Updated"
         print(f"{status} {key} to {tag}. User data stays in {root / 'data'}.")
+        if not runtime_pending and desktop_ready(root, tag):
+            print("Langlobal Agent 已添加到" + ("开始菜单。" if target == "win32-x64" else "用户应用程序目录。"))
+            return
         if target == "win32-x64":
             launcher = WINDOWS_STARTER if (root / WINDOWS_STARTER).is_file() else "start_hermes.bat"
         else:
@@ -1177,8 +1180,69 @@ def verified_pending(root, tag):
     return None
 
 
+def desktop_ready(root, tag):
+    try:
+        if os.getenv("WORKSHOP_BROWSER") == "1" or os.getenv("WORKSHOP_NO_SHORTCUT") == "1":
+            return False
+        result = read_json(safe_target(root, AUTO + "/desktop.json"))
+        return bool(tag and result.get("release") == tag and result.get("installed") is True
+                    and read_json(safe_target(root, STATE)).get("release") == tag)
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def install_desktop(root, tag):
+    """Reconcile only this installation's committed launcher. No network or UI."""
+    try:
+        if (not PROGRAM_KEY or not release_label(tag) or os.getenv("WORKSHOP_BROWSER") == "1"
+                or os.getenv("WORKSHOP_NO_SHORTCUT") == "1"
+                or Path(__file__).resolve() != safe_target(root, UPDATER_SCRIPT)
+                or safe_target(root, AUTO + "/undo.json").exists()):
+            return False
+        state = read_json(safe_target(root, STATE))
+        platform_id = platform_target()
+        if (state.get("release") != tag or
+                state.get("target") != f"{installed_agent(root, platform_id)}/{platform_id}"):
+            return False
+        script = safe_target(root, "scripts/workshop_setup_browser.py")
+        # Rollback targets and plain source builds can predate the desktop protocol.
+        if b'\nDESKTOP_ZIP = b"' not in script.read_bytes():
+            return False
+        result = safe_target(root, AUTO + "/desktop.json")
+        result.parent.mkdir(mode=0o700, exist_ok=True)
+        try:
+            # Always read the newly installed files, even when the caller imported
+            # the previous release before it started the update transaction.
+            run = subprocess.run(
+                [sys.executable, "-I", "-B", "-X", "utf8", str(script), "--install-desktop"],
+                cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, timeout=45, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            installed = run.returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            installed = False
+        save_json(result, {"release": tag, "installed": installed})
+        return installed
+    except Exception:
+        # Application links are optional. Never undo or retry a committed program
+        # transaction because the user's Applications or Start Menu is read-only.
+        return False
+
+
 def note(cache, status, tag=None, *, method="auto", previous=None, error=None, percent=None,
          step=None, cached=None):
+    # Already-distributed handbook helpers call this function in the NEW updater
+    # after the old transaction commits and the helper checks the new receipt.
+    # Use the same completion event for those helpers and native installs. Never
+    # infer completion by reading the diagnostic log or a staged download.
+    record = _record_status(cache, status, tag, method=method, previous=previous, error=error,
+                            percent=percent, step=step, cached=cached)
+    if status == "installed" and not error:
+        install_desktop(cache.parent, tag)
+    return record
+
+
+def _record_status(cache, status, tag=None, *, method="auto", previous=None, error=None, percent=None,
+                   step=None, cached=None):
     """Best-effort diagnostics, never used to authorize or plan an update."""
     try:
         cache = safe_target(cache.parent, AUTO)
@@ -1574,6 +1638,7 @@ def activate_program(root, stage, cache, tag, previous=None, *, manual_rollback=
     shutil.rmtree(backup, ignore_errors=True)
     if manual_rollback:
         note(cache, "rolled_back", previous, method="manual", previous=tag, error="rollback")
+        install_desktop(root, tag)
     else:
         note(cache, "installed", tag, previous=previous)
 
