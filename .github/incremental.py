@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -26,13 +27,23 @@ def get(item):
     assert re.fullmatch("[a-z0-9][a-z0-9.-]+[.]zip", name) and not name.endswith("-full.zip")
     assert re.fullmatch("[0-9a-f]{64}", sha) and 0 < size <= 128*1024**2
     path = out/name
-    # Reuse unchanged incremental components from previously verified GitHub tags.
-    for tag in ("workshop-2026.12.22.10",):
-        if name != "hermes-webapp-107.zip" and name.startswith(("workshop-skills-", "workshop-runtime-", "hermes-webapp")):
-            if subprocess.run(["gh", "release", "download", tag, "-p", name, "-D", "base"]).returncode == 0:
-                if digest(Path("base")/name) == sha:
-                    shutil.copyfile(Path("base")/name, path)
-                    break
+    # The release owner can pre-stage exact objects when the company mirror is
+    # slow overseas. Check the service digest AND hash the bytes on this runner.
+    existing = [item for item in draft["assets"] if item["name"] == name]
+    if existing:
+        item, = existing
+        assert item["state"] == "uploaded" and item["size"] == size
+        assert item["digest"] == "sha256:" + sha and type(item["id"]) is int
+        with path.open("xb") as stream:
+            subprocess.run(["gh", "api", "repos/" + os.environ["GH_REPO"] +
+                            "/releases/assets/" + str(item["id"]),
+                            "-H", "Accept: application/octet-stream"],
+                           stdout=stream, check=True, timeout=180)
+    elif name.startswith(("workshop-skills-", "workshop-runtime-", "hermes-webapp")):
+        # Try the preceding stable archive before fetching a duplicate UI from the mirror.
+        command = ["gh", "release", "download", "-p", name, "-D", "base"]
+        if subprocess.run(command).returncode == 0 and digest(Path("base")/name) == sha:
+            shutil.copyfile(Path("base")/name, path)
     if not path.exists():
         subprocess.run(["curl", "--proto", "=https", "-fsS", "--max-filesize", str(size),
                         "--retry", "2", "--retry-all-errors", "--connect-timeout", "20", "--max-time", "480",
