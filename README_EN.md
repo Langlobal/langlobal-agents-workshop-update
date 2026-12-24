@@ -2,13 +2,13 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.24.4](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.4) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51567037686)
+[Work edition 2026.12.24.7](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.7) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51572363580)
 
 <!-- workshop:account -->
 
 **First sign-in.** Use a separate folder for work. Enter your work email and select **Open chat**. An administrator verifies your identity, department and device ID. Reopen the same launcher after approval. No enrollment code is needed.
 
-**Device access.** The new client uses the Windows TPM or Mac Secure Enclave. Existing installations migrate in stages. Confirm the installation ID and key fingerprint shown at startup with your administrator through a company channel. After binding, moving to another computer or operating system account requires new approval. Never send credential or key files.
+**Device access.** Windows uses the TPM by default and Mac uses Secure Enclave. If Windows detects no compatible TPM at first sign-in, enter your work email and select Open chat to request compatibility access. Separate administrator approval lets this installation use a Windows software key until access is revoked. Installations bound to a TPM never switch automatically. Confirm the installation ID and fingerprint through a company channel. Never send credentials or key files.
 
 **What syncs.** After approval, this installation automatically syncs user messages, visible assistant replies and usage statistics to the company server. It includes the past 30 days and continues syncing as you work. Authorized administrators can read individual exchanges.
 
@@ -103,7 +103,7 @@ For tasks started in the private chat, review the full command before replying w
 
 ### Upgrading older versions
 
-GitHub Latest now points to work edition 2026.12.24.4. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
+GitHub Latest now points to work edition 2026.12.24.7. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
 
 1. Save your work, let tasks finish and close the Agent window.
 2. Download the file for your system from `AI开发相关资料/AI Agent` in WeDrive. Place it beside the original launcher.
@@ -123,7 +123,7 @@ GitHub Latest now points to work edition 2026.12.24.4. If an older installation 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.4`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.7`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
 
 ## Department features
 
