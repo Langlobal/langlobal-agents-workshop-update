@@ -107,7 +107,7 @@
 
 1. 保存工作，等任务完成，关闭 Agent 窗口。
 2. 从微盘 `AI开发相关资料/AI Agent` 下载对应文件，放在原启动器旁边。
-3. Windows 双击 `Langlobal-Upgrade.cmd`。Mac 打开终端，输入 `bash `，把 `Langlobal-Upgrade.command` 拖进终端并按回车。
+3. Windows 双击 `Langlobal-Update-Windows.cmd`。Mac 打开终端，输入 `bash `，把 `Langlobal-Update-Mac.command` 拖进终端并按回车。
 4. 看到「安装已完成」或「已是最新版」后打开原启动器。网络不稳时会自动重试，无需重复双击。
 
 **故障恢复**　回滚仅用于处理故障，请按管理员指引操作并保留完整目录。恢复后仍须按启动规则核对版本，不能长期跳过更新。
