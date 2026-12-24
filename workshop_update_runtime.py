@@ -1194,6 +1194,8 @@ def desktop_ready(root, tag):
 def install_desktop(root, tag):
     """Reconcile only this installation's committed launcher. No network or UI."""
     try:
+        # Windows can pass an 8.3 alias for the same installation directory.
+        root = root.resolve(strict=True)
         if (not PROGRAM_KEY or not release_label(tag) or os.getenv("WORKSHOP_BROWSER") == "1"
                 or os.getenv("WORKSHOP_NO_SHORTCUT") == "1"
                 or Path(__file__).resolve() != safe_target(root, UPDATER_SCRIPT)
