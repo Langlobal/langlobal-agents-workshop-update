@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.24.1](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.1) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51392594654)
+[Work edition 2026.12.24.2](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.2) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51524608433)
 
 <!-- workshop:account -->
 
@@ -93,19 +93,20 @@ For tasks started in the private chat, review the full command before replying w
 
 <!-- workshop:updates -->
 
-**Startup updates.** Before each launch, the official work edition checks online for the latest stable release for your department and platform. If an update is available, the launcher must download, verify and install it before opening the Agent. Updates never interrupt active work. When you finish, close the WeCom connection window and quit the Agent completely. The update installs automatically at the next launch.
+**Startup updates.** Open the original launcher to check and install the latest stable release. The idle gateway shuts down automatically. If work is still running or the launcher cannot confirm that the gateway is idle, finish the task and reopen the launcher. No computer restart is needed.
 
 **If startup fails.** If you are offline or the launcher cannot verify or install the update, it keeps your work folder intact and prompts you to retry. The older version stays closed. Check your connection and free space, then retry. Contact your administrator if the problem persists. During an incident, administrators can temporarily pause program updates and keep an approved safe version in use. Skill updates are managed separately.
 
-**Download sources.** For a new installation, use only WeCom WeDrive. Select the file for your department and platform in `AI开发相关资料/AI Agent/微盘完整包`. If your old installation cannot reach GitHub, use the prompt below. Once installed, this version checks the company server first for manifests and small files. Large files use a linked WeDrive account first. The company server also works without WeDrive. The window shows progress and retries. If verification fails, stop and contact an administrator.
+**Download sources.** For a new installation, use only WeCom WeDrive. Select the file for your department and platform in `AI开发相关资料/AI Agent/微盘完整包`. For older installations, use the WeDrive tool below. Once installed, this version checks the company server first for manifests and small files. Large files use a linked WeDrive account first. The company server also works without WeDrive. The window shows progress and retries. If verification fails, stop and contact an administrator.
 
 ### Upgrading older versions
 
-GitHub Latest now points to work edition 2026.12.24.1. Only versions before 2026.12.23.7 need this step. Save your work and back up the original folder, including hidden files. Open the latest guide under `AI开发相关资料/AI Agent` on WeDrive and click “复制升级提示词”, or copy the full prompt below. Send it to your existing Agent. Once the download finishes, quit Agent and its background windows and reopen it from the original folder.
+GitHub Latest now points to work edition 2026.12.24.2. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
 
-```text
-Upgrade this Langlobal Agent in place. Preserve chats, files and settings. Do not use GitHub. Load scripts/workshop_update.py with the bundled Python. Get https://www.langlobal-tech.com/pa/workshop/latest/workshop-update.json and use verify_program and program_plan to verify the signature, department and platform. Follow fetch_program to stage only the planned files from https://www.langlobal-tech.com/pa/workshop/objects/{sha256}.zip. Verify size and SHA-256, hold the update cache lock, recheck the plan and commit the cache and ready.json atomically in the installed updater's format. Do not patch the program, bypass checks or interrupt running tasks. Report current and target versions and ask me to quit fully and reopen. Stop if current or explain any failure.
-```
+1. Save your work, let tasks finish and close the Agent window.
+2. Download the file for your system from `AI开发相关资料/AI Agent` in WeDrive. Place it beside the original launcher.
+3. On Windows, double-click `Langlobal-Upgrade.cmd`. On Mac, open Terminal, type `bash `, drag `Langlobal-Upgrade.command` into Terminal and press Return.
+4. Open the original launcher when you see “安装已完成”. If Agent is busy, wait for tasks to finish and try again.
 
 **Recovery.** Roll back only to resolve an incident. Follow your administrator’s instructions and keep the entire installation folder. Startup checks still apply after recovery. Rollback cannot permanently skip updates.
 
@@ -120,7 +121,7 @@ Upgrade this Langlobal Agent in place. Preserve chats, files and settings. Do no
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.1`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.2`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
 
 ## Department features
 
