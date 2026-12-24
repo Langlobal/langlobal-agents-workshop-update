@@ -12,6 +12,8 @@ English | [中文](README.md)
 
 **What syncs.** After approval, this installation automatically syncs user messages, visible assistant replies and usage statistics to the company server. It includes the past 30 days and continues syncing as you work. Authorized administrators can read individual exchanges.
 
+**Who can see what.** On approved devices, employees can restore their own work memory for the same department and look up published material for projects they can access. Sharing a project does not grant access to a colleague’s private chats. Management reports require separate approval. Workbench administrators can read synced work conversations and manage device and project access.
+
 **Sync agreement.** The startup checkbox is initially unchecked. Opt in once and sign in to sync visible steps, tool records and original attachments from past work chats, then new and changed records. Clear the checkbox and open chat to stop syncing these items. Existing records remain.
 
 **Tool calls.** The client records tool names, call order and whether a result was returned. For work tools, it also syncs verifiable business parameters and result text. If verification is unavailable, it records only the first three items. Sync excludes system commands, hidden reasoning, credentials such as passwords, tokens and private keys, and unauthorized material or files of unknown origin.
