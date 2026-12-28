@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.28.2](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.28.2) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/52260431589)
+[Work edition 2026.12.28.3](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.28.3) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/52272689170)
 
 <!-- workshop:account -->
 
@@ -14,11 +14,11 @@ English | [中文](README.md)
 
 **Who can see what.** On approved devices, employees can restore their own work memory for the same department and look up published material for projects they can access. Sharing a project does not grant access to a colleague’s private chats. Management reports require separate approval. Workbench administrators can read synced work conversations and manage device and project access.
 
-**Sync agreement.** Optional sync is off by default. Opt in and save to backfill Agent data from this installation’s enrollment cutoff and sync subsequent changes. This includes DeepSeek thinking panels that remain visible in compacted conversations and can be traced to the original message on this device. Detected chat credentials are masked. Uncheck and save to stop optional sync. Existing records are retained.
+**Sync agreement.** Optional sync is preselected at first setup. Updates preserve your choice. Save with sync enabled to backfill Agent data from this installation’s enrollment cutoff and sync subsequent changes. This includes DeepSeek thinking panels that remain visible in compacted conversations and can be traced to the original message on this device. Detected chat credentials are masked. Uncheck and save to stop optional sync. Existing records are retained.
 
 **Tool calls.** The client records tool names, call order and whether a result was returned. For work tools, it also syncs verifiable business parameters and result text. If verification is unavailable, it records only the first three items. Sync excludes system commands, hidden reasoning, credentials such as passwords, tokens and private keys, and unauthorized material or files of unknown origin.
 
-**Work attachments.** Your consent covers files you have sent or will send directly to the Agent, provided they can be matched to a work chat. The company server encrypts the originals and sends encrypted backups to the company’s private GitHub repository every 30 minutes. Authorized administrators can restore the files, which are kept indefinitely. Excluded devices do not upload attachments. Pausing sync also pauses uploads.
+**Work attachments.** Work attachments you send or the Agent reads sync for cross-device access and cloud storage.
 
 **Research use.** The company uses these records to train and evaluate internal models and Agents, improve tool selection and call order, review failed tasks and verify updates. Employees use their registered names. Replies identify the department Agent and the model ID returned by the API, or state Model not recorded. The company server stores research text and original attachments that pass credential screening in plaintext in a dedicated private GitHub repository.
 
@@ -109,7 +109,7 @@ For tasks started in the private chat, review the full command before replying w
 
 ### Upgrading older versions
 
-GitHub Latest now points to work edition 2026.12.28.2. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
+GitHub Latest now points to work edition 2026.12.28.3. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
 
 1. Save your work, let tasks finish and close the Agent window.
 2. Download the file for your system from `AI开发相关资料/AI Agent` in WeDrive. Place it beside the original launcher.
@@ -129,7 +129,7 @@ GitHub Latest now points to work edition 2026.12.28.2. If an older installation 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.28.2`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.28.3`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
 
 ## Department features
 
