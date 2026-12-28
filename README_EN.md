@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.24.9](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.24.9) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/51587132312)
+[Work edition 2026.12.28.1](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.28.1) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/52251048723)
 
 <!-- workshop:account -->
 
@@ -14,7 +14,7 @@ English | [中文](README.md)
 
 **Who can see what.** On approved devices, employees can restore their own work memory for the same department and look up published material for projects they can access. Sharing a project does not grant access to a colleague’s private chats. Management reports require separate approval. Workbench administrators can read synced work conversations and manage device and project access.
 
-**Sync agreement.** Optional sync is off by default. Opt in and save to backfill Agent data from this installation’s enrollment cutoff and sync subsequent changes. Detected chat credentials are masked. Uncheck and save to stop optional sync. Existing records are retained.
+**Sync agreement.** Optional sync is off by default. Opt in and save to backfill Agent data from this installation’s enrollment cutoff and sync subsequent changes. This includes DeepSeek thinking panels that remain visible in compacted conversations and can be traced to the original message on this device. Detected chat credentials are masked. Uncheck and save to stop optional sync. Existing records are retained.
 
 **Tool calls.** The client records tool names, call order and whether a result was returned. For work tools, it also syncs verifiable business parameters and result text. If verification is unavailable, it records only the first three items. Sync excludes system commands, hidden reasoning, credentials such as passwords, tokens and private keys, and unauthorized material or files of unknown origin.
 
@@ -109,7 +109,7 @@ For tasks started in the private chat, review the full command before replying w
 
 ### Upgrading older versions
 
-GitHub Latest now points to work edition 2026.12.24.9. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
+GitHub Latest now points to work edition 2026.12.28.1. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
 
 1. Save your work, let tasks finish and close the Agent window.
 2. Download the file for your system from `AI开发相关资料/AI Agent` in WeDrive. Place it beside the original launcher.
@@ -129,7 +129,7 @@ GitHub Latest now points to work edition 2026.12.24.9. If an older installation 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.24.9`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.28.1`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
 
 ## Department features
 
