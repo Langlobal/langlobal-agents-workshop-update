@@ -2,7 +2,7 @@
 
 English | [中文](README.md)
 
-[Work edition 2026.12.28.1](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.28.1) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/52251048723)
+[Work edition 2026.12.28.2](https://github.com/Langlobal/langlobal-agents-workshop-update/releases/tag/workshop-2026.12.28.2) · Hermes Agent 1.0.7 · Python 3.14 · [Build record](https://github.com/Langlobal/langlobal-agents-workshop-update/actions/runs/52260431589)
 
 <!-- workshop:account -->
 
@@ -109,7 +109,7 @@ For tasks started in the private chat, review the full command before replying w
 
 ### Upgrading older versions
 
-GitHub Latest now points to work edition 2026.12.28.1. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
+GitHub Latest now points to work edition 2026.12.28.2. If an older installation remains on the same version after you reopen it, follow these steps once per computer.
 
 1. Save your work, let tasks finish and close the Agent window.
 2. Download the file for your system from `AI开发相关资料/AI Agent` in WeDrive. Place it beside the original launcher.
@@ -129,7 +129,7 @@ GitHub Latest now points to work edition 2026.12.28.1. If an older installation 
 | 0.23.4, 0.23.5, 1.0.4, 1.0.6 or 1.0.7 | Usually the original launcher. Allow the runtime download to finish when changing versions. | The Agent continues to use the original `data/` folder. |
 | Earlier versions such as 0.14.0 and 0.18.2 | Use the new folder reported by the updater. | Migration preserves the original folder and copies compatible conversations, knowledge bases and custom skills. |
 
-Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.28.1`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
+Allow at least 2 GB of free space. After restarting, check your department and old conversations. **Backend** shows the Hermes version. The `release` field in `.workshop-release.json` should read `workshop-2026.12.28.2`. An approved, empty installation can restore personal preferences and long-term memory for the same employee and department. Use Cross-device chats to see synced conversations.
 
 ## Department features
 
@@ -141,6 +141,8 @@ Allow at least 2 GB of free space. After restarting, check your department and o
 | Art | Manage clients, artists and projects, and check delivery records in work history |
 | Resources | Look up translator profiles, experience, rates and availability, screen résumés and process invoices |
 | Sales | Check client records, review follow-ups and draft quotes and proposals |
+
+**PM surveys.** In a new private chat, ask in Chinese how many responses a named project has received. Follow up in the same chat to compare feedback. The Agent checks your access and reads submitted responses only. No project ID is needed.
 
 **PM quality checks.** LQE supports spreadsheets, SDLXLIFF 1.2 and XLIFF 2.0. Ask explicitly for iterative revision to a quality target. Before checking existing Buglist attachments, the Agent tests whether the session can read images, play video and audio, and match sound to video. Reports cite relevant frames or audio segments and flag gaps in the evidence. The standalone gameplay recording review module is not bundled.
 
