@@ -4,6 +4,7 @@
 import argparse
 from base64 import b64decode
 from contextlib import contextmanager, nullcontext
+from contextvars import ContextVar
 import errno
 import hashlib
 import importlib.util
@@ -34,6 +35,9 @@ MIRROR = "https://www.langlobal-tech.com/pa/workshop"
 MIRROR_KEY = "n99h/MTCprSWE9QNglb9PSmyoYl9d4WlDPMcQugKykc="
 MANIFEST = "workshop-update.json"
 STATE = ".workshop-release.json"
+# Only the interactive launch path defers retries. Manual tools and the background
+# worker use the same transport and installer with their normal retry budgets.
+_startup_attempt = ContextVar("workshop_startup_attempt", default=None)
 RUNTIME_SOURCE = "hermes-runtime/source/"
 SOURCE_RECEIPT = f"{RUNTIME_SOURCE}.workshop-source.json"
 SOURCE_STAMP = f"{RUNTIME_SOURCE}install-stamp.json"
@@ -341,19 +345,24 @@ def company_file(root, route, filename, label, read, size=0):
         headers["Cache-Control"] = "no-cache"
     request = urllib.request.Request(f"{MIRROR}/{route}", headers=headers)
     opener = urllib.request.build_opener(NoRedirect())
-    for attempt, timeout in enumerate((10, 20, 30)):
+    timeouts = (10, 20, 30)
+    if _startup_attempt.get() is not None:
+        timeouts = (10,) if size else (5,)
+    for attempt, timeout in enumerate(timeouts):
         prefix = "公司服务器 " if not attempt else f"公司服务器重试 {attempt}/2 "
         try:
             with Progress(prefix + label, size, download=bool(size)) as progress:
                 with opener.open(request, timeout=timeout) as response:
                     return read(response, progress)
         except (URLError, TimeoutError, HTTPException, ConnectionError) as exc:
-            if not transient_network(exc) or attempt == 2:
+            if not transient_network(exc):
                 raise
             if not large and not attempt:
                 found, result = disk()
                 if found:
                     return result
+            if attempt + 1 == len(timeouts):
+                raise
             time.sleep(1 + attempt)
 
 
@@ -1009,10 +1018,16 @@ def program_permitted(root, *, report=False, required=False):
     # reuse a previous approval, even if the cached package is still signed.
     # Each attempt has an independent result and generates a fresh device proof.
     # A late response never authorizes a later check.
+    startup = _startup_attempt.get()
     for attempt in range(3):
         try:
             return policy_attempt(root, required)
         except Exception as exc:
+            if startup is not None and required:
+                # Also covers reauthorization before draining the gateway and
+                # immediately before writing undo.json. No files replaced yet.
+                startup["step"] = "policy"
+                raise
             if attempt == 2 or not transient_network(exc):
                 if report:
                     raise
@@ -1155,10 +1170,8 @@ def record_failures(root, method, *, enabled=True):
             # The native updater also consumes check_failed for background download errors.
             status = "failed" if method == "manual" and attempt.get("tag") else "check_failed"
             error = failure_code(exc)
-            if method == "auto" and error == "network":
+            if method == "auto" and (error == "network" or type(exc).__name__ == "HardwareUnavailable"):
                 error = startup_error(exc)
-                if isinstance(exc, URLError) and isinstance(exc.reason, TimeoutError):
-                    error = "timeout"
                 if transient_network(exc):
                     attempt["cached"] = verified_pending(root, attempt.get("tag"))
             note(root / AUTO, status, error=error, **attempt)
@@ -1945,7 +1958,7 @@ def startup_error(exc):
         return "missing_file"
     if isinstance(exc, PermissionError):
         return "permission"
-    if isinstance(exc, TimeoutError):
+    if isinstance(exc, TimeoutError) or (isinstance(exc, URLError) and isinstance(exc.reason, TimeoutError)):
         return "timeout"
     if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
         return "disk_full"
@@ -2087,6 +2100,29 @@ def required_start(root, cache, attempt=None):
         return 10
 
 
+def defer_update_check(root, cache, attempt, exc):
+    step = attempt.get("step")
+    if step not in ("manifest", "policy", "download"):
+        return False
+    if not isinstance(exc, (URLError, HTTPException, TimeoutError, ConnectionError)) and not (
+            step == "policy" and type(exc).__name__ == "HardwareUnavailable"):
+        return False
+    # Never run a partially replaced installation, or install from stale cache.
+    try:
+        with update_lock(root):
+            if (cache / "undo.json").exists():
+                return False
+            state = read_json(safe_target(root, STATE))
+            target = platform_target()
+            if state.get("target") != f"{installed_agent(root, target)}/{target}":
+                return False
+            version_tuple(state["release"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+    note(cache, "check_failed", attempt.get("release"), step=step, error=startup_error(exc))
+    return True
+
+
 def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
     if not PROGRAM_KEY:
         return 0
@@ -2105,6 +2141,7 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
                 pass
         return 0
     attempt = {}
+    token = _startup_attempt.set(attempt)
     try:
         result = required_start(root, cache, attempt)
         startup_report(root)
@@ -2112,6 +2149,8 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
     except PolicyPaused:
         return 0
     except Exception as exc:
+        if defer_update_check(root, cache, attempt, exc):
+            return 0
         startup_report(root, attempt, exc)
         if isinstance(exc, (BusyUpdate, BlockingIOError)):
             note(cache, "waiting", attempt.get("release"), error="busy")
@@ -2126,6 +2165,8 @@ def auto_start(root, *, fetch=False, periodic=False, scheduled=False):
                 note(cache, "check_failed", attempt.get("release"), error=failure_code(exc))
         print("无法完成版本核验或安装更新。请关闭其他工作窗口、检查网络后重试。", file=sys.stderr)
         return 11
+    finally:
+        _startup_attempt.reset(token)
 
 
 def main():
