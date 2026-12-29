@@ -113,7 +113,7 @@ GitHub Latest now points to work edition 2026.12.29.1. If an older installation 
 
 1. Save your work, let tasks finish and close the Agent window.
 2. Download the file for your system from `AI开发相关资料/AI Agent` in WeDrive. Place it beside the original launcher.
-3. On Windows, double-click `Langlobal-Update-Windows.cmd`. On Mac, open Terminal, type `bash `, drag `Langlobal-Update-Mac.command` into Terminal and press Return.
+3. On Windows, double-click `2026.12.29.1-Langlobal-Update-Windows.cmd`. On Mac, open Terminal, type `bash `, drag `2026.12.29.1-Langlobal-Update-Mac.command` into Terminal and press Return.
 4. Reopen the original launcher after “安装已完成” or “已是最新版”. If the connection drops, let the script retry automatically.
 
 **Recovery.** Roll back only to resolve an incident. Follow your administrator’s instructions and keep the entire installation folder. Startup checks still apply after recovery. Rollback cannot permanently skip updates.
